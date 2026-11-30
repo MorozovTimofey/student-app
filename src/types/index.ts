@@ -20,3 +20,7 @@ export type Profile = {
   role: "student" | "teacher";
   group_name: string | null;
 };
+
+export type LessonWithCourse = Lesson & {
+  courses: { title: string } | null;
+};
