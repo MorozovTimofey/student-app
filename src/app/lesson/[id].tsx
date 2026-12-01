@@ -2,6 +2,7 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Pill } from "@/components/Pill";
 import { Screen } from "@/components/Screen";
+import { startAttendance } from "@/lib/api/attendance";
 import { getLesson } from "@/lib/api/lessons";
 import { useAuth } from "@/lib/auth";
 import { formatDayMonth, formatTime } from "@/lib/format";
@@ -21,6 +22,7 @@ export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile } = useAuth();
   const [lesson, setLesson] = useState<LessonWithCourse | null>(null);
+  const [starting, setStarting] = useState(false);
 
   useEffect(() => {
     getLesson(Number(id))
@@ -37,6 +39,21 @@ export default function LessonScreen() {
   }
 
   const isOnline = lesson.format === "online";
+
+  async function handleStart() {
+    setStarting(true);
+    try {
+      const session = await startAttendance(lesson!.id);
+      router.push({
+        pathname: "/attendance/[id]",
+        params: { id: String(session.id) },
+      });
+    } catch (e) {
+      console.log("Ошибка:", e);
+    } finally {
+      setStarting(false);
+    }
+  }
 
   return (
     <Screen>
@@ -92,7 +109,11 @@ export default function LessonScreen() {
       {profile?.role === "student" ? (
         <Button title="Отметиться" onPress={() => {}} disabled />
       ) : (
-        <Button title="Начать отметку" onPress={() => {}} disabled />
+        <Button
+          title="Начать отметку"
+          onPress={handleStart}
+          loading={starting}
+        />
       )}
     </Screen>
   );

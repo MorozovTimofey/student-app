@@ -24,3 +24,11 @@ export type Profile = {
 export type LessonWithCourse = Lesson & {
   courses: { title: string } | null;
 };
+
+export type AttendanceSession = {
+  id: number;
+  lesson_id: number;
+  code: string;
+  code_expires_at: string;
+  is_open: boolean;
+};
