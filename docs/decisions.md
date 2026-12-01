@@ -100,3 +100,27 @@
 - Работа с датами: startOfWeek, addDays, isSameDay; копирование Date перед изменением.
 - Параметры маршрута [id] и useLocalSearchParams, переходы router.push и router.back.
 - Методы массивов filter и some.
+
+## Отметка на паре: QR у преподавателя
+
+- **Что сделал:** таблицы attendance_sessions и attendance, функции start_attendance, refresh_attendance_code, close_attendance; экран отметки с QR-кодом, таймером и плавной полосой времени; кнопка «Начать отметку» на экране пары.
+- **Где в коде:** supabase/schema.sql, src/lib/api/attendance.ts, src/app/attendance/[id].tsx, src/app/lesson/[id].tsx, src/app/_layout.tsx
+- **Почему так:**
+  - Код создаёт и меняет база (gen_random_uuid), а не приложение: его нельзя угадать или сгенерировать самому.
+  - Функции security definer, но каждая проверяет, что вызвал преподаватель этой пары.
+  - Студент не может читать attendance_sessions (RLS): иначе подсмотрел бы код.
+  - Записывать в таблицы напрямую нельзя никому — только через функции.
+  - Код меняется каждые 30 с, живёт 35 с: фото быстро устаревает, а 5 с — запас на сеть.
+  - Первичный ключ (lesson_id, student_id) в attendance делает двойную отметку невозможной на уровне базы.
+  - Экран отметки доступен только роли teacher (Stack.Protected).
+
+### Проблемы и решения
+1. **Полоса времени дёргалась** → ширина менялась раз в секунду вместе с таймером; сделал плавную анимацию Animated.timing на 30 с с Easing.linear, перезапуск при каждом новом коде.
+
+### Чему научился
+- Функции PostgreSQL и вызов через supabase.rpc.
+- Таймер setInterval и его очистка в useEffect.
+- Обновление состояния от предыдущего значения: setState((s) => …).
+- try / catch / finally для асинхронных действий.
+- Animated и useRef для анимаций.
+- Правило хуков: все use… выше досрочного return.
