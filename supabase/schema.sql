@@ -93,3 +93,117 @@ create policy "read my courses" on courses
 create policy "read lessons of my courses" on lessons
   for select to authenticated
   using (exists (select 1 from courses c where c.id = lessons.course_id));
+
+-- Сессия отметки: преподаватель открыл отметку на паре
+create table attendance_sessions (
+  id bigint generated always as identity primary key,
+  lesson_id bigint not null references lessons(id) on delete cascade,
+  code text not null,
+  code_expires_at timestamptz not null,
+  is_open boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- Отметки студентов
+create table attendance (
+  lesson_id bigint not null references lessons(id) on delete cascade,
+  student_id uuid not null references profiles(id) on delete cascade,
+  method text not null check (method in ('qr', 'code', 'manual')),
+  marked_at timestamptz not null default now(),
+  primary key (lesson_id, student_id)
+);
+
+alter table attendance_sessions enable row level security;
+alter table attendance enable row level security;
+grant select on attendance_sessions, attendance to authenticated;
+
+-- Сессии отметки видит только преподаватель своей пары
+create policy "teacher reads own sessions" on attendance_sessions
+  for select to authenticated
+  using (exists (
+    select 1 from lessons l join courses c on c.id = l.course_id
+    where l.id = attendance_sessions.lesson_id and c.teacher_id = auth.uid()
+  ));
+
+-- Студент видит свои отметки
+create policy "student reads own attendance" on attendance
+  for select to authenticated
+  using (student_id = auth.uid());
+
+-- Преподаватель видит отметки на своих парах
+create policy "teacher reads attendance of own lessons" on attendance
+  for select to authenticated
+  using (exists (
+    select 1 from lessons l join courses c on c.id = l.course_id
+    where l.id = attendance.lesson_id and c.teacher_id = auth.uid()
+  ));
+
+-- Начать отметку
+create function public.start_attendance(p_lesson_id bigint)
+returns public.attendance_sessions
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  result public.attendance_sessions;
+begin
+  if not exists (
+    select 1 from public.lessons l join public.courses c on c.id = l.course_id
+    where l.id = p_lesson_id and c.teacher_id = auth.uid()
+  ) then
+    raise exception 'Начать отметку может только преподаватель этой пары';
+  end if;
+
+  -- закрываем прошлые открытые отметки этой пары
+  update public.attendance_sessions set is_open = false
+  where lesson_id = p_lesson_id and is_open;
+
+  insert into public.attendance_sessions (lesson_id, code, code_expires_at)
+  values (p_lesson_id, gen_random_uuid()::text, now() + interval '35 seconds')
+  returning * into result;
+
+  return result;
+end;
+$$;
+
+-- Обновить код
+create function public.refresh_attendance_code(p_session_id bigint)
+returns public.attendance_sessions
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  result public.attendance_sessions;
+begin
+  update public.attendance_sessions s
+  set code = gen_random_uuid()::text,
+      code_expires_at = now() + interval '35 seconds'
+  where s.id = p_session_id
+    and s.is_open
+    and exists (
+      select 1 from public.lessons l join public.courses c on c.id = l.course_id
+      where l.id = s.lesson_id and c.teacher_id = auth.uid()
+    )
+  returning * into result;
+
+  if not found then
+    raise exception 'Отметка не найдена или уже завершена';
+  end if;
+
+  return result;
+end;
+$$;
+
+-- Завершить отметку
+create function public.close_attendance(p_session_id bigint)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.attendance_sessions s
+  set is_open = false
+  where s.id = p_session_id
+    and exists (
+      select 1 from public.lessons l join public.courses c on c.id = l.course_id
+      where l.id = s.lesson_id and c.teacher_id = auth.uid()
+    );
+end;
+$$;
