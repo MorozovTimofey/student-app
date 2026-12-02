@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { AttendanceSession } from "@/types";
+import { AttendanceSession, RosterRow } from "@/types";
 
 export async function startAttendance(lessonId: number) {
   const { data, error } = await supabase.rpc("start_attendance", {
@@ -42,4 +42,31 @@ export async function getMyAttendance(lessonId: number) {
     .maybeSingle();
   if (error) throw error;
   return data as { marked_at: string; method: string } | null;
+}
+
+// Все студенты пары и их отметки
+export async function getLessonRoster(lessonId: number) {
+  const { data, error } = await supabase.rpc("get_lesson_roster", {
+    p_lesson_id: lessonId,
+  });
+  if (error) throw error;
+  return data as RosterRow[];
+}
+
+// Преподаватель отмечает студента вручную
+export async function markManually(lessonId: number, studentId: string) {
+  const { error } = await supabase.rpc("mark_manually", {
+    p_lesson_id: lessonId,
+    p_student_id: studentId,
+  });
+  if (error) throw error;
+}
+
+// Преподаватель отменяет отметку студента
+export async function unmarkAttendance(lessonId: number, studentId: string) {
+  const { error } = await supabase.rpc("unmark_attendance", {
+    p_lesson_id: lessonId,
+    p_student_id: studentId,
+  });
+  if (error) throw error;
 }

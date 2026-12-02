@@ -31,4 +31,12 @@ export type AttendanceSession = {
   code: string;
   code_expires_at: string;
   is_open: boolean;
+  short_code: string | null;
+};
+
+export type RosterRow = {
+  student_id: string;
+  full_name: string;
+  marked_at: string | null;
+  method: "qr" | "code" | "manual" | null;
 };
