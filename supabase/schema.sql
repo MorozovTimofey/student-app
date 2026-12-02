@@ -207,3 +207,44 @@ begin
     );
 end;
 $$;
+
+create function public.mark_attendance(p_code text)
+returns bigint
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_lesson_id bigint;
+begin
+  -- 1. Есть ли открытая отметка с таким кодом, и не устарел ли он
+  select s.lesson_id into v_lesson_id
+  from public.attendance_sessions s
+  where s.code = p_code and s.is_open and s.code_expires_at > now();
+
+  if v_lesson_id is null then
+    raise exception 'Код недействителен или устарел. Отсканируйте ещё раз';
+  end if;
+
+  -- 2. Записан ли студент на эту дисциплину
+  if not exists (
+    select 1 from public.lessons l
+    join public.course_members m on m.course_id = l.course_id
+    where l.id = v_lesson_id and m.student_id = auth.uid()
+  ) then
+    raise exception 'Вы не записаны на эту дисциплину';
+  end if;
+
+  -- 3. Не отмечался ли уже
+  if exists (
+    select 1 from public.attendance a
+    where a.lesson_id = v_lesson_id and a.student_id = auth.uid()
+  ) then
+    raise exception 'Вы уже отметились на этой паре';
+  end if;
+
+  -- 4. Всё в порядке — сохраняем отметку
+  insert into public.attendance (lesson_id, student_id, method)
+  values (v_lesson_id, auth.uid(), 'qr');
+
+  return v_lesson_id;
+end;
+$$;
