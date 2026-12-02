@@ -23,3 +23,23 @@ export async function closeAttendance(sessionId: number) {
   });
   if (error) throw error;
 }
+
+// Отметиться по коду из QR. Возвращает номер пары
+export async function markAttendance(code: string) {
+  const { data, error } = await supabase.rpc("mark_attendance", {
+    p_code: code,
+  });
+  if (error) throw error;
+  return data as number;
+}
+
+// Моя отметка на паре, или null, если не отмечался
+export async function getMyAttendance(lessonId: number) {
+  const { data, error } = await supabase
+    .from("attendance")
+    .select("marked_at, method")
+    .eq("lesson_id", lessonId)
+    .maybeSingle();
+  if (error) throw error;
+  return data as { marked_at: string; method: string } | null;
+}

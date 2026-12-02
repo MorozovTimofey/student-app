@@ -13,6 +13,8 @@ function RootNavigator() {
 
       <Stack.Protected guard={profile?.role === "student"}>
         <Stack.Screen name="student" />
+        <Stack.Screen name="attendance/scan" />
+        <Stack.Screen name="attendance/success" />
       </Stack.Protected>
 
       <Stack.Protected guard={profile?.role === "teacher"}>
