@@ -248,3 +248,149 @@ begin
   return v_lesson_id;
 end;
 $$;
+
+alter table public.attendance_sessions add column short_code text;
+
+-- Генерирует 4-значный код каждый раз, когда создаётся сессия или меняется QR-код
+create function public.set_short_code()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.short_code := lpad(floor(random() * 10000)::text, 4, '0');
+  return new;
+end;
+$$;
+
+create trigger attendance_sessions_short_code
+before insert or update of code on public.attendance_sessions
+for each row execute function public.set_short_code();
+
+create or replace function public.mark_attendance(p_code text)
+returns bigint
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_lesson_id bigint;
+  v_method text := 'qr';
+begin
+  -- 1а. Код из QR: ищем среди всех открытых сессий
+  select s.lesson_id into v_lesson_id
+  from public.attendance_sessions s
+  where s.code = p_code and s.is_open and s.code_expires_at > now();
+
+  -- 1б. Не нашли — может, это 4-значный код.
+  -- Ищем только среди онлайн-пар дисциплин этого студента
+  if v_lesson_id is null then
+    select s.lesson_id into v_lesson_id
+    from public.attendance_sessions s
+    join public.lessons l on l.id = s.lesson_id
+    join public.course_members m on m.course_id = l.course_id
+    where s.short_code = p_code
+      and s.is_open and s.code_expires_at > now()
+      and l.format = 'online'
+      and m.student_id = auth.uid()
+    limit 1;
+    v_method := 'code';
+  end if;
+
+  if v_lesson_id is null then
+    raise exception 'Код недействителен или устарел';
+  end if;
+
+  -- 2. Записан ли студент на эту дисциплину
+  if not exists (
+    select 1 from public.lessons l
+    join public.course_members m on m.course_id = l.course_id
+    where l.id = v_lesson_id and m.student_id = auth.uid()
+  ) then
+    raise exception 'Вы не записаны на эту дисциплину';
+  end if;
+
+  -- 3. Не отмечался ли уже
+  if exists (
+    select 1 from public.attendance a
+    where a.lesson_id = v_lesson_id and a.student_id = auth.uid()
+  ) then
+    raise exception 'Вы уже отметились на этой паре';
+  end if;
+
+  -- 4. Сохраняем — со способом 'qr' или 'code'
+  insert into public.attendance (lesson_id, student_id, method)
+  values (v_lesson_id, auth.uid(), v_method);
+
+  return v_lesson_id;
+end;
+$$;
+
+create function public.get_lesson_roster(p_lesson_id bigint)
+returns table (student_id uuid, full_name text, marked_at timestamptz, method text)
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.lessons l
+    join public.courses c on c.id = l.course_id
+    where l.id = p_lesson_id and c.teacher_id = auth.uid()
+  ) then
+    raise exception 'Это не ваша пара';
+  end if;
+
+  return query
+    select p.id, p.full_name, a.marked_at, a.method
+    from public.lessons l
+    join public.course_members m on m.course_id = l.course_id
+    join public.profiles p on p.id = m.student_id
+    left join public.attendance a
+      on a.lesson_id = l.id and a.student_id = p.id
+    where l.id = p_lesson_id
+    order by p.full_name;
+end;
+$$;
+
+create function public.mark_manually(p_lesson_id bigint, p_student_id uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.lessons l
+    join public.courses c on c.id = l.course_id
+    where l.id = p_lesson_id and c.teacher_id = auth.uid()
+  ) then
+    raise exception 'Это не ваша пара';
+  end if;
+
+  if not exists (
+    select 1 from public.lessons l
+    join public.course_members m on m.course_id = l.course_id
+    where l.id = p_lesson_id and m.student_id = p_student_id
+  ) then
+    raise exception 'Студент не записан на эту дисциплину';
+  end if;
+
+  insert into public.attendance (lesson_id, student_id, method)
+  values (p_lesson_id, p_student_id, 'manual')
+  on conflict (lesson_id, student_id) do nothing;
+end;
+$$;
+
+alter publication supabase_realtime add table public.attendance;
+
+create function public.unmark_attendance(p_lesson_id bigint, p_student_id uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.lessons l
+    join public.courses c on c.id = l.course_id
+    where l.id = p_lesson_id and c.teacher_id = auth.uid()
+  ) then
+    raise exception 'Это не ваша пара';
+  end if;
+
+  delete from public.attendance
+  where lesson_id = p_lesson_id and student_id = p_student_id;
+end;
+$$;
