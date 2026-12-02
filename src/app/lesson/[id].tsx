@@ -2,14 +2,14 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Pill } from "@/components/Pill";
 import { Screen } from "@/components/Screen";
-import { startAttendance } from "@/lib/api/attendance";
+import { getMyAttendance, startAttendance } from "@/lib/api/attendance";
 import { getLesson } from "@/lib/api/lessons";
 import { useAuth } from "@/lib/auth";
 import { formatDayMonth, formatTime } from "@/lib/format";
 import { LessonWithCourse } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -23,12 +23,24 @@ export default function LessonScreen() {
   const { profile } = useAuth();
   const [lesson, setLesson] = useState<LessonWithCourse | null>(null);
   const [starting, setStarting] = useState(false);
+  const [myAttendance, setMyAttendance] = useState<{
+    marked_at: string;
+  } | null>(null);
 
   useEffect(() => {
     getLesson(Number(id))
       .then(setLesson)
       .catch((e) => console.log("Ошибка:", e.message));
   }, [id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (profile?.role !== "student") return;
+      getMyAttendance(Number(id))
+        .then(setMyAttendance)
+        .catch((e) => console.log("Ошибка:", e.message));
+    }, [id, profile?.role]),
+  );
 
   if (!lesson) {
     return (
@@ -107,7 +119,17 @@ export default function LessonScreen() {
       ) : null}
 
       {profile?.role === "student" ? (
-        <Button title="Отметиться" onPress={() => {}} disabled />
+        myAttendance ? (
+          <Pill
+            label={`Вы отмечены в ${formatTime(myAttendance.marked_at)}`}
+            tone="success"
+          />
+        ) : (
+          <Button
+            title="Отметиться"
+            onPress={() => router.push("/attendance/scan")}
+          />
+        )
       ) : (
         <Button
           title="Начать отметку"
