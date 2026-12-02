@@ -1,3 +1,4 @@
+import { AttendanceRoster } from "@/components/AttendanceRoster";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Screen } from "@/components/Screen";
@@ -11,7 +12,7 @@ import QRCode from "react-native-qrcode-svg";
 const CODE_LIFETIME = 30; // секунд между сменами кода
 
 export default function AttendanceScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, format } = useLocalSearchParams<{ id: string; format: string }>();
   const sessionId = Number(id);
 
   const [session, setSession] = useState<AttendanceSession | null>(null);
@@ -86,6 +87,15 @@ export default function AttendanceScreen() {
 
       <Card className="items-center py-8 gap-4">
         <QRCode value={`student-app:${session.code}`} size={240} />
+
+        {format === "online" ? (
+          <View className="items-center gap-1">
+            <Text className="text-muted">Или введите код</Text>
+            <Text className="text-ink text-5xl font-extrabold tracking-widest">
+              {session.short_code}
+            </Text>
+          </View>
+        ) : null}
         <Text className="text-ink font-bold text-center">
           Код обновится через {Math.max(secondsLeft, 0)} с
         </Text>
@@ -108,6 +118,8 @@ export default function AttendanceScreen() {
         onPress={handleClose}
         loading={closing}
       />
+
+      <AttendanceRoster lessonId={session.lesson_id} />
     </Screen>
   );
 }

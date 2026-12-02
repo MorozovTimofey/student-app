@@ -58,7 +58,7 @@ export default function LessonScreen() {
       const session = await startAttendance(lesson!.id);
       router.push({
         pathname: "/attendance/[id]",
-        params: { id: String(session.id) },
+        params: { id: String(session.id), format: lesson!.format },
       });
     } catch (e) {
       console.log("Ошибка:", e);
@@ -124,6 +124,32 @@ export default function LessonScreen() {
             label={`Вы отмечены в ${formatTime(myAttendance.marked_at)}`}
             tone="success"
           />
+        ) : isOnline ? (
+          <View className="gap-2">
+            <Text className="text-muted font-semibold">Отметиться на паре</Text>
+
+            <View className="flex-row gap-3">
+              <Pressable
+                onPress={() => router.push("/attendance/code")}
+                className="flex-1 flex-row bg-primary rounded-2xl py-4 items-center justify-center gap-2"
+              >
+                <Ionicons name="keypad-outline" size={20} color="#FFFFFF" />
+                <Text className="text-white font-bold" numberOfLines={1}>
+                  Ввести код
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => router.push("/attendance/scan")}
+                className="flex-1 flex-row bg-white rounded-2xl py-4 items-center justify-center gap-2"
+              >
+                <Ionicons name="qr-code-outline" size={20} color="#4B3BF0" />
+                <Text className="text-ink font-bold" numberOfLines={1}>
+                  Сканировать
+                </Text>
+              </Pressable>
+            </View>
+          </View>
         ) : (
           <Button
             title="Отметиться"
