@@ -430,3 +430,181 @@ with check (
     where c.id = assignments.course_id and c.teacher_id = auth.uid()
   )
 );
+
+alter table public.assignments
+  add column available_from timestamptz not null default now(),
+  add column close_at timestamptz,
+  add column late_penalty int not null default 0 check (late_penalty >= 0),
+  add column attachment_path text,
+  add column attachment_name text,
+  add constraint assignments_close_after_due
+    check (close_at is null or close_at >= due_at);
+
+drop policy "read assignments of my courses" on public.assignments;
+
+create policy "read open assignments of my courses"
+on public.assignments for select to authenticated
+using (
+  available_from <= now()
+  and exists (select 1 from public.courses c where c.id = assignments.course_id)
+);
+
+create function public.is_assignment_teacher(p_assignment_id bigint)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.assignments a
+    join public.courses c on c.id = a.course_id
+    where a.id = p_assignment_id and c.teacher_id = auth.uid()
+  );
+$$;
+
+create table public.submissions (
+  id bigint generated always as identity primary key,
+  assignment_id bigint not null references public.assignments(id) on delete cascade,
+  student_id uuid not null references public.profiles(id) on delete cascade,
+  comment text not null default '',
+  file_path text,
+  file_name text,
+  submitted_at timestamptz not null default now(),
+  unique (assignment_id, student_id)
+);
+
+alter table public.submissions enable row level security;
+grant select on public.submissions to authenticated;
+
+create policy "student reads own submissions"
+on public.submissions for select to authenticated
+using (student_id = auth.uid());
+
+create policy "teacher reads submissions of own assignments"
+on public.submissions for select to authenticated
+using (public.is_assignment_teacher(assignment_id));
+
+create function public.submit_assignment(
+  p_assignment_id bigint,
+  p_comment text,
+  p_file_path text,
+  p_file_name text
+)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_assignment public.assignments%rowtype;
+begin
+  -- 1. Задание есть и студент записан на дисциплину
+  select a.* into v_assignment
+  from public.assignments a
+  join public.course_members m
+    on m.course_id = a.course_id and m.student_id = auth.uid()
+  where a.id = p_assignment_id;
+
+  if not found then
+    raise exception 'Задание не найдено';
+  end if;
+
+  -- 2. Задание уже открыто
+  if v_assignment.available_from > now() then
+    raise exception 'Задание ещё не открыто';
+  end if;
+
+  -- 3. Приём ещё не закрыт
+  if now() > coalesce(v_assignment.close_at, v_assignment.due_at) then
+    raise exception 'Приём работ по заданию закрыт';
+  end if;
+
+  -- 4. Есть хоть что-то: текст или файл
+  if coalesce(trim(p_comment), '') = '' and p_file_path is null then
+    raise exception 'Напишите ответ или прикрепите файл';
+  end if;
+
+  -- 5. Файл лежит в СВОЕЙ папке
+  if p_file_path is not null
+     and p_file_path not like ('submissions/' || p_assignment_id || '/' || auth.uid() || '/%') then
+    raise exception 'Неверный путь к файлу';
+  end if;
+
+  -- Сохраняем или заменяем прошлую сдачу
+  insert into public.submissions
+    (assignment_id, student_id, comment, file_path, file_name, submitted_at)
+  values
+    (p_assignment_id, auth.uid(), coalesce(trim(p_comment), ''), p_file_path, p_file_name, now())
+  on conflict (assignment_id, student_id) do update set
+    comment = excluded.comment,
+    file_path = excluded.file_path,
+    file_name = excluded.file_name,
+    submitted_at = now();
+end;
+$$;
+
+create function public.get_assignment_submissions(p_assignment_id bigint)
+returns table (
+  student_id uuid, full_name text, submitted_at timestamptz,
+  comment text, file_path text, file_name text
+)
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_assignment_teacher(p_assignment_id) then
+    raise exception 'Это не ваше задание';
+  end if;
+
+  return query
+    select p.id, p.full_name, s.submitted_at, s.comment, s.file_path, s.file_name
+    from public.assignments a
+    join public.course_members m on m.course_id = a.course_id
+    join public.profiles p on p.id = m.student_id
+    left join public.submissions s
+      on s.assignment_id = a.id and s.student_id = p.id
+    where a.id = p_assignment_id
+    order by p.full_name;
+end;
+$$;
+
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('files', 'files', false, 10485760);
+
+-- Читать
+create policy "read files" on storage.objects
+for select to authenticated
+using (
+  bucket_id = 'files' and
+  case (storage.foldername(name))[1]
+    when 'assignments' then exists (
+      select 1 from public.assignments a
+      where a.id = ((storage.foldername(name))[2])::bigint
+    )
+    when 'submissions' then
+      (storage.foldername(name))[3] = auth.uid()::text
+      or public.is_assignment_teacher(((storage.foldername(name))[2])::bigint)
+    else false
+  end
+);
+
+-- Загружать
+create policy "upload files" on storage.objects
+for insert to authenticated
+with check (
+  bucket_id = 'files' and
+  case (storage.foldername(name))[1]
+    when 'assignments' then
+      public.is_assignment_teacher(((storage.foldername(name))[2])::bigint)
+    when 'submissions' then
+      (storage.foldername(name))[3] = auth.uid()::text
+    else false
+  end
+);
+
+-- Приём с опозданием: ещё 3 дня после срока, −2 балла за день
+update public.assignments
+set close_at = due_at + interval '3 days', late_penalty = 2
+where title = 'Экран входа на React Native';
+
+-- Задание, которое откроется только через 2 дня
+insert into public.assignments (course_id, title, description, available_from, due_at)
+select id, 'Курсовая: схема базы данных',
+  'Задание откроется позже.',
+  now() + interval '2 days', now() + interval '9 days'
+from public.courses where title = 'Базы данных';
