@@ -48,8 +48,30 @@ export type Assignment = {
   description: string;
   due_at: string;
   max_score: number;
+  available_from: string;
+  close_at: string | null;
+  late_penalty: number;
+  attachment_path: string | null;
+  attachment_name: string | null;
 };
 
 export type AssignmentWithCourse = Assignment & {
   courses: { title: string } | null;
+};
+
+export type Submission = {
+  assignment_id: number;
+  comment: string;
+  file_path: string | null;
+  file_name: string | null;
+  submitted_at: string;
+};
+
+export type SubmissionRow = {
+  student_id: string;
+  full_name: string;
+  submitted_at: string | null;
+  comment: string | null;
+  file_path: string | null;
+  file_name: string | null;
 };

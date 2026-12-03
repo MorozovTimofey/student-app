@@ -1,8 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { AssignmentWithCourse } from "@/types";
 
-const ASSIGNMENT_FIELDS =
-  "id, course_id, title, description, due_at, max_score, courses(title)";
+const ASSIGNMENT_FIELDS = "*, courses(title)";
 
 // Все задания, которые я могу видеть, — по сроку
 export async function getAssignments() {
@@ -29,11 +28,30 @@ type NewAssignment = {
   course_id: number;
   title: string;
   description: string;
+  available_from: string;
   due_at: string;
+  close_at: string | null;
+  late_penalty: number;
 };
 
-// Создать задание (только преподаватель — проверяет RLS)
 export async function createAssignment(input: NewAssignment) {
-  const { error } = await supabase.from("assignments").insert(input);
+  const { data, error } = await supabase
+    .from("assignments")
+    .insert(input)
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id as number;
+}
+
+export async function setAssignmentAttachment(
+  id: number,
+  path: string,
+  name: string,
+) {
+  const { error } = await supabase
+    .from("assignments")
+    .update({ attachment_path: path, attachment_name: name })
+    .eq("id", id);
   if (error) throw error;
 }
