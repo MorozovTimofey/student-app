@@ -394,3 +394,39 @@ begin
   where lesson_id = p_lesson_id and student_id = p_student_id;
 end;
 $$;
+
+create table public.assignments (
+  id bigint generated always as identity primary key,
+  course_id bigint not null references public.courses(id) on delete cascade,
+  title text not null,
+  description text not null default '',
+  due_at timestamptz not null,
+  max_score int not null default 100 check (max_score > 0),
+  created_at timestamptz not null default now()
+);
+
+alter table public.assignments enable row level security;
+grant select, insert, update, delete on public.assignments to authenticated;
+
+-- Читать: задания тех дисциплин, которые я вижу
+create policy "read assignments of my courses"
+on public.assignments for select to authenticated
+using (
+  exists (select 1 from public.courses c where c.id = assignments.course_id)
+);
+
+-- Создавать, менять, удалять: только преподаватель своей дисциплины
+create policy "teacher manages own assignments"
+on public.assignments for all to authenticated
+using (
+  exists (
+    select 1 from public.courses c
+    where c.id = assignments.course_id and c.teacher_id = auth.uid()
+  )
+)
+with check (
+  exists (
+    select 1 from public.courses c
+    where c.id = assignments.course_id and c.teacher_id = auth.uid()
+  )
+);

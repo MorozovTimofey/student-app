@@ -29,3 +29,27 @@ insert into course_members (course_id, student_id)
 insert into course_members (course_id, student_id)
   select c.id, u.id from courses c, auth.users u
   where u.email = 'student2@test.kz' and c.id in (1, 2);
+
+  insert into public.assignments (course_id, title, description, due_at)
+select id, 'ER-диаграмма базы данных',
+  'Спроектируйте ER-диаграмму для системы учёта библиотеки: не менее 5 сущностей, связи и ключи.',
+  now() + interval '2 days'
+from public.courses where title = 'Базы данных';
+
+insert into public.assignments (course_id, title, description, due_at)
+select id, 'Экран входа на React Native',
+  'Сверстайте экран входа с проверкой полей. Прикрепите ссылку на репозиторий.',
+  now() + interval '7 days'
+from public.courses where title = 'Мобильная разработка';
+
+insert into public.assignments (course_id, title, description, due_at)
+select id, 'Нормализация таблиц',
+  'Приведите таблицы из лабораторной №2 к третьей нормальной форме.',
+  now() - interval '1 day'
+from public.courses where title = 'Базы данных';
+
+insert into public.assignments (course_id, title, description, due_at)
+select id, 'Адаптивная вёрстка лендинга',
+  'Сверстайте лендинг, который корректно выглядит на телефоне и на компьютере.',
+  now() + interval '10 days'
+from public.courses where title = 'Веб-технологии';
