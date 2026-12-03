@@ -40,3 +40,16 @@ export type RosterRow = {
   marked_at: string | null;
   method: "qr" | "code" | "manual" | null;
 };
+
+export type Assignment = {
+  id: number;
+  course_id: number;
+  title: string;
+  description: string;
+  due_at: string;
+  max_score: number;
+};
+
+export type AssignmentWithCourse = Assignment & {
+  courses: { title: string } | null;
+};

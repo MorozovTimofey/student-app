@@ -56,3 +56,20 @@ export function formatWeekday(date: Date) {
 export function formatDayMonth(date: Date) {
   return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
+
+// «5 декабря, 23:59»
+export function formatDue(dueAt: string) {
+  return `${formatDayMonth(new Date(dueAt))}, ${formatTime(dueAt)}`;
+}
+
+// Какую метку показать у задания
+export function getDueStatus(dueAt: string) {
+  const hoursLeft = (new Date(dueAt).getTime() - Date.now()) / 3_600_000;
+
+  if (hoursLeft < 0) return { label: "Просрочено", tone: "danger" as const };
+  if (hoursLeft < 48) return { label: "Скоро срок", tone: "warning" as const };
+  return {
+    label: `${Math.ceil(hoursLeft / 24)} дн.`,
+    tone: "neutral" as const,
+  };
+}
