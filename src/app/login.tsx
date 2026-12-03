@@ -1,7 +1,16 @@
 import { Button } from "@/components/Button";
+import { Chip } from "@/components/Chip";
 import { supabase } from "@/lib/supabase";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
+
+// Тестовые аккаунты — кнопки видны только в режиме разработки (__DEV__)
+const TEST_ACCOUNTS = [
+  { label: "Преподаватель", email: "teacher@test.kz" },
+  { label: "Студент 1", email: "student1@test.kz" },
+  { label: "Студент 2", email: "student2@test.kz" },
+];
+const TEST_PASSWORD = "Test12345!";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -9,12 +18,13 @@ export default function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function handleLogin() {
+  // Один вход на оба случая: из полей и из быстрых кнопок
+  async function signIn(emailValue: string, passwordValue: string) {
     setError("");
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
+      email: emailValue.trim(),
+      password: passwordValue,
     });
     if (error) setError("Неверная почта или пароль");
     setBusy(false);
@@ -53,7 +63,29 @@ export default function Login() {
 
       {error ? <Text className="text-red-600 text-sm">{error}</Text> : null}
 
-      <Button title="Войти" onPress={handleLogin} loading={busy} />
+      <Button
+        title="Войти"
+        onPress={() => signIn(email, password)}
+        loading={busy}
+      />
+
+      {__DEV__ ? (
+        <View className="gap-2 mt-6">
+          <Text className="text-muted text-xs font-semibold text-center">
+            Быстрый вход — только для разработки
+          </Text>
+          <View className="flex-row flex-wrap justify-center gap-2">
+            {TEST_ACCOUNTS.map((account) => (
+              <Chip
+                key={account.email}
+                label={account.label}
+                selected={false}
+                onPress={() => signIn(account.email, TEST_PASSWORD)}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
