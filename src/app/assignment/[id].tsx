@@ -1,8 +1,11 @@
-import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { FileRow } from "@/components/FileRow";
 import { Pill } from "@/components/Pill";
 import { Screen } from "@/components/Screen";
+import { StudentSubmission } from "@/components/StudentSubmission";
+import { SubmissionsList } from "@/components/SubmissionsList";
 import { getAssignment } from "@/lib/api/assignments";
+import { openFile } from "@/lib/api/files";
 import { useAuth } from "@/lib/auth";
 import { formatDue, getDueStatus } from "@/lib/format";
 import { AssignmentWithCourse } from "@/types";
@@ -33,6 +36,7 @@ export default function AssignmentScreen() {
   }
 
   const status = getDueStatus(assignment.due_at);
+  const notOpenYet = new Date(assignment.available_from).getTime() > Date.now();
   return (
     <Screen>
       <Pressable
@@ -62,6 +66,33 @@ export default function AssignmentScreen() {
         </View>
 
         <View className="flex-row justify-between py-3 border-t border-line">
+          <Text className="text-muted">Приём до</Text>
+          <Text className="text-ink font-semibold">
+            {assignment.close_at
+              ? formatDue(assignment.close_at)
+              : "Только до срока"}
+          </Text>
+        </View>
+
+        <View className="flex-row justify-between py-3 border-t border-line">
+          <Text className="text-muted">Штраф</Text>
+          <Text className="text-ink font-semibold">
+            {assignment.late_penalty > 0
+              ? `−${assignment.late_penalty} за день`
+              : "Нет"}
+          </Text>
+        </View>
+
+        {profile?.role === "teacher" && notOpenYet ? (
+          <View className="flex-row justify-between py-3 border-t border-line">
+            <Text className="text-muted">Откроется</Text>
+            <Text className="text-ink font-semibold">
+              {formatDue(assignment.available_from)}
+            </Text>
+          </View>
+        ) : null}
+
+        <View className="flex-row justify-between py-3 border-t border-line">
           <Text className="text-muted">Макс. балл</Text>
           <Text className="text-ink font-semibold">{assignment.max_score}</Text>
         </View>
@@ -74,9 +105,24 @@ export default function AssignmentScreen() {
         </Card>
       ) : null}
 
-      {profile?.role === "student" ? (
-        <Button title="Сдать работу" disabled onPress={() => {}} />
+      {assignment.attachment_path ? (
+        <Card className="gap-2">
+          <Text className="text-muted font-semibold">Материалы</Text>
+          <FileRow
+            name={assignment.attachment_name ?? "Файл"}
+            onPress={() => openFile(assignment.attachment_path!)}
+          />
+        </Card>
       ) : null}
+
+      {profile?.role === "student" ? (
+        <StudentSubmission assignment={assignment} />
+      ) : (
+        <SubmissionsList
+          assignmentId={assignment.id}
+          dueAt={assignment.due_at}
+        />
+      )}
     </Screen>
   );
 }
