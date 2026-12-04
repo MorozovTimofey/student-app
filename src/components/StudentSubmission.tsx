@@ -14,7 +14,7 @@ import { useAuth } from "@/lib/auth";
 import { formatDue, getLateDays } from "@/lib/format";
 import { AssignmentWithCourse, Submission } from "@/types";
 import { useCallback, useEffect, useState } from "react";
-import { Text, TextInput } from "react-native";
+import { Text, TextInput, View } from "react-native";
 
 type StudentSubmissionProps = {
   assignment: AssignmentWithCourse;
@@ -95,23 +95,46 @@ export function StudentSubmission({ assignment }: StudentSubmissionProps) {
     return (
       <Card className="gap-3">
         <Text className="text-ink text-lg font-bold">Работа сдана</Text>
-        <Pill
-          label={lateDays > 0 ? `Опоздание ${lateDays} дн.` : "Вовремя"}
-          tone={lateDays > 0 ? "warning" : "success"}
-        />
-        <Text className="text-muted">
-          Отправлено {formatDue(submission.submitted_at)}
-        </Text>
-        {submission.comment ? (
-          <Text className="text-ink">{submission.comment}</Text>
-        ) : null}
-        {submission.file_path ? (
-          <FileRow
-            name={submission.file_name ?? "Файл"}
-            onPress={() => openFile(submission.file_path!)}
+        <View className="flex-row justify-between items-center">
+          <Text className="text-muted">
+            Отправлено {formatDue(submission.submitted_at)}
+          </Text>
+          <Pill
+            label={lateDays > 0 ? `Опоздание ${lateDays} дн.` : "Вовремя"}
+            tone={lateDays > 0 ? "warning" : "success"}
           />
-        ) : null}
-        {!closed ? (
+        </View>
+
+        {/* Ответ преподавателя — отдельная плашка */}
+        {submission.final_score != null ? (
+          <View className="bg-primary-soft rounded-2xl p-4 gap-2">
+            <View className="flex-row justify-between items-center">
+              <Text className="text-primary-dark font-semibold">Оценка</Text>
+              <Text className="text-primary-dark text-2xl font-extrabold">
+                {submission.final_score} / {assignment.max_score}
+              </Text>
+            </View>
+
+            {submission.penalty > 0 ? (
+              <Text className="text-orange-700">
+                Штраф за опоздание: −{submission.penalty}
+              </Text>
+            ) : null}
+
+            {submission.feedback ? (
+              <View className="gap-1 pt-2 border-t border-primary/20">
+                <Text className="text-primary-dark text-xs font-semibold">
+                  Комментарий преподавателя
+                </Text>
+                <Text className="text-ink">{submission.feedback}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          <Text className="text-muted">Работа на проверке</Text>
+        )}
+
+        {!closed && submission.score == null ? (
           <Button
             title="Сдать заново"
             variant="secondary"
@@ -119,6 +142,17 @@ export function StudentSubmission({ assignment }: StudentSubmissionProps) {
               setComment(submission.comment);
               setEditing(true);
             }}
+          />
+        ) : null}
+
+        {/* Работа студента */}
+        {submission.comment ? (
+          <Text className="text-ink">{submission.comment}</Text>
+        ) : null}
+        {submission.file_path ? (
+          <FileRow
+            name={submission.file_name ?? "Файл"}
+            onPress={() => openFile(submission.file_path!)}
           />
         ) : null}
       </Card>
