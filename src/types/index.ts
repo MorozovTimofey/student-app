@@ -65,6 +65,10 @@ export type Submission = {
   file_path: string | null;
   file_name: string | null;
   submitted_at: string;
+  score: number | null;
+  penalty: number;
+  final_score: number | null;
+  feedback: string;
 };
 
 export type SubmissionRow = {
@@ -74,4 +78,32 @@ export type SubmissionRow = {
   comment: string | null;
   file_path: string | null;
   file_name: string | null;
+  score: number | null;
+  penalty: number | null;
+  final_score: number | null;
+  feedback: string | null;
+};
+
+export type AttendanceStat = {
+  course_id: number;
+  course_title: string;
+  total: number;
+  attended: number;
+};
+
+export type GradeRow = {
+  assignment_id: number;
+  score: number | null;
+  penalty: number;
+  final_score: number | null;
+  feedback: string;
+  assignments: { title: string; max_score: number; course_id: number } | null;
+};
+
+export type JournalRow = {
+  student_id: string;
+  full_name: string;
+  lesson_id: number;
+  starts_at: string;
+  marked: boolean;
 };

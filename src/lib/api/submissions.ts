@@ -1,11 +1,13 @@
 import { supabase } from "@/lib/supabase";
-import { Submission, SubmissionRow } from "@/types";
+import { GradeRow, Submission, SubmissionRow } from "@/types";
 
 // Моя сдача по заданию, или null
 export async function getMySubmission(assignmentId: number) {
   const { data, error } = await supabase
     .from("submissions")
-    .select("assignment_id, comment, file_path, file_name, submitted_at")
+    .select(
+      "assignment_id, comment, file_path, file_name, submitted_at, score, penalty, final_score, feedback",
+    )
     .eq("assignment_id", assignmentId)
     .maybeSingle();
   if (error) throw error;
@@ -35,4 +37,31 @@ export async function getAssignmentSubmissions(assignmentId: number) {
   });
   if (error) throw error;
   return data as SubmissionRow[];
+}
+
+export async function gradeSubmission(
+  assignmentId: number,
+  studentId: string,
+  score: number,
+  feedback: string,
+) {
+  const { error } = await supabase.rpc("grade_submission", {
+    p_assignment_id: assignmentId,
+    p_student_id: studentId,
+    p_score: score,
+    p_feedback: feedback,
+  });
+  if (error) throw error;
+}
+
+// Все мои сдачи с названием задания — для вкладки «Оценки»
+export async function getMyGrades() {
+  const { data, error } = await supabase
+    .from("submissions")
+    .select(
+      "assignment_id, score, penalty, final_score, feedback, assignments(title, max_score, course_id)",
+    )
+    .order("submitted_at", { ascending: false });
+  if (error) throw error;
+  return data as unknown as GradeRow[];
 }

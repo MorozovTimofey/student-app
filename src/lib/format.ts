@@ -79,3 +79,11 @@ export function getLateDays(submittedAt: string, dueAt: string) {
   const ms = new Date(submittedAt).getTime() - new Date(dueAt).getTime();
   return ms > 0 ? Math.ceil(ms / 86_400_000) : 0;
 }
+
+// «03.12»
+export function formatShortDate(iso: string) {
+  const date = new Date(iso);
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${day}.${month}`;
+}
