@@ -1,10 +1,191 @@
+import { Button } from "@/components/Button";
+import { Card } from "@/components/Card";
+import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
 import { Screen } from "@/components/Screen";
+import { getCourseJournal, getTeacherCourses } from "@/lib/api/courses";
+import { useAuth } from "@/lib/auth";
+import { formatShortDate } from "@/lib/format";
+import { Course, JournalRow } from "@/types";
+import { Ionicons } from "@expo/vector-icons";
+import { File, Paths } from "expo-file-system";
+import * as Sharing from "expo-sharing";
+import { useEffect, useState } from "react";
+import { Platform, ScrollView, Text, View } from "react-native";
 
 export default function TeacherJournal() {
+  const { profile } = useAuth();
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [courseId, setCourseId] = useState<number | null>(null);
+  const [rows, setRows] = useState<JournalRow[]>([]);
+
+  // Дисциплины преподавателя; первая выбрана сразу
+  useEffect(() => {
+    if (!profile) return;
+    getTeacherCourses(profile.id)
+      .then((loaded) => {
+        setCourses(loaded);
+        if (loaded.length > 0) setCourseId(loaded[0].id);
+      })
+      .catch((e) => console.log("Ошибка:", e.message));
+  }, [profile?.id]);
+
+  // Журнал выбранной дисциплины
+  useEffect(() => {
+    if (!courseId) return;
+    getCourseJournal(courseId)
+      .then(setRows)
+      .catch((e) => console.log("Ошибка:", e.message));
+  }, [courseId]);
+
+  // Длинный список → таблица
+  const lessons = Array.from(
+    new Map(rows.map((r) => [r.lesson_id, r.starts_at])),
+  );
+  const students = Array.from(
+    new Map(rows.map((r) => [r.student_id, r.full_name])),
+  );
+  const marked = new Set(
+    rows.filter((r) => r.marked).map((r) => `${r.student_id}:${r.lesson_id}`),
+  );
+
+  function studentPercent(studentId: string) {
+    if (lessons.length === 0) return 0;
+    const count = lessons.filter(([lessonId]) =>
+      marked.has(`${studentId}:${lessonId}`),
+    ).length;
+    return Math.round((count / lessons.length) * 100);
+  }
+
+  function buildCsv() {
+    const header = [
+      "Студент",
+      ...lessons.map(([, startsAt]) => formatShortDate(startsAt)),
+      "Посещаемость, %",
+    ];
+    const lines = students.map(([studentId, fullName]) => [
+      fullName,
+      ...lessons.map(([lessonId]) =>
+        marked.has(`${studentId}:${lessonId}`) ? "+" : "-",
+      ),
+      String(studentPercent(studentId)),
+    ]);
+    return (
+      "\uFEFF" + [header, ...lines].map((line) => line.join(";")).join("\n")
+    );
+  }
+
+  async function handleExport() {
+    const csv = buildCsv();
+    const fileName = `journal-${Date.now()}.csv`;
+
+    if (Platform.OS === "web") {
+      // Браузер: скачать файл
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+
+    // Телефон: записать файл и открыть «Поделиться»
+    try {
+      const file = new File(Paths.cache, fileName);
+      file.create();
+      file.write(csv);
+      await Sharing.shareAsync(file.uri, { mimeType: "text/csv" });
+    } catch (e) {
+      console.log("Ошибка:", (e as { message?: string }).message);
+    }
+  }
+
   return (
     <Screen>
-      <EmptyState title="Журнал появится здесь" />
+      <Text className="text-ink text-3xl font-extrabold">Журнал</Text>
+
+      <View className="flex-row flex-wrap gap-2">
+        {courses.map((course) => (
+          <Chip
+            key={course.id}
+            label={course.title}
+            selected={course.id === courseId}
+            onPress={() => setCourseId(course.id)}
+          />
+        ))}
+      </View>
+
+      {rows.length === 0 ? (
+        <EmptyState
+          title="Проведённых пар пока нет"
+          text="Журнал заполнится после первой пары"
+        />
+      ) : (
+        <>
+          <Card className="py-2">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View>
+                {/* Шапка: даты пар */}
+                <View className="flex-row border-b border-line pb-2">
+                  <Text className="w-40 text-muted text-xs font-semibold">
+                    Студент
+                  </Text>
+                  {lessons.map(([lessonId, startsAt]) => (
+                    <Text
+                      key={lessonId}
+                      className="w-14 text-muted text-xs font-semibold text-center"
+                    >
+                      {formatShortDate(startsAt)}
+                    </Text>
+                  ))}
+                  <Text className="w-14 text-muted text-xs font-semibold text-center">
+                    %
+                  </Text>
+                </View>
+
+                {/* Строки студентов */}
+                {students.map(([studentId, fullName]) => (
+                  <View
+                    key={studentId}
+                    className="flex-row items-center py-3 border-b border-line"
+                  >
+                    <Text
+                      className="w-40 text-ink font-semibold"
+                      numberOfLines={1}
+                    >
+                      {fullName}
+                    </Text>
+                    {lessons.map(([lessonId]) => (
+                      <View key={lessonId} className="w-14 items-center">
+                        {marked.has(`${studentId}:${lessonId}`) ? (
+                          <Ionicons
+                            name="checkmark-circle"
+                            size={20}
+                            color="#16A34A"
+                          />
+                        ) : (
+                          <Text className="text-muted">—</Text>
+                        )}
+                      </View>
+                    ))}
+                    <Text className="w-14 text-ink font-bold text-center">
+                      {studentPercent(studentId)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
+          </Card>
+
+          <Button
+            title="Выгрузить в CSV"
+            variant="secondary"
+            onPress={handleExport}
+          />
+        </>
+      )}
     </Screen>
   );
 }
