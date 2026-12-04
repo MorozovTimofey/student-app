@@ -121,6 +121,7 @@ export default function AssignmentScreen() {
         <SubmissionsList
           assignmentId={assignment.id}
           dueAt={assignment.due_at}
+          maxScore={assignment.max_score}
         />
       )}
     </Screen>
