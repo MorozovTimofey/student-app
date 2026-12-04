@@ -482,7 +482,7 @@ create policy "teacher reads submissions of own assignments"
 on public.submissions for select to authenticated
 using (public.is_assignment_teacher(assignment_id));
 
-create function public.submit_assignment(
+create or replace function public.submit_assignment(
   p_assignment_id bigint,
   p_comment text,
   p_file_path text,
@@ -513,6 +513,16 @@ begin
   -- 3. Приём ещё не закрыт
   if now() > coalesce(v_assignment.close_at, v_assignment.due_at) then
     raise exception 'Приём работ по заданию закрыт';
+  end if;
+
+    -- 3б. Работа ещё не оценена
+  if exists (
+    select 1 from public.submissions s
+    where s.assignment_id = p_assignment_id
+      and s.student_id = auth.uid()
+      and s.score is not null
+  ) then
+    raise exception 'Работа уже оценена, пересдать нельзя';
   end if;
 
   -- 4. Есть хоть что-то: текст или файл
@@ -608,3 +618,134 @@ select id, 'Курсовая: схема базы данных',
   'Задание откроется позже.',
   now() + interval '2 days', now() + interval '9 days'
 from public.courses where title = 'Базы данных';
+
+alter table public.submissions
+  add column score int,
+  add column penalty int not null default 0,
+  add column final_score int,
+  add column feedback text not null default '',
+  add column graded_at timestamptz;
+
+create function public.grade_submission(
+  p_assignment_id bigint,
+  p_student_id uuid,
+  p_score int,
+  p_feedback text
+)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_max int;
+  v_due timestamptz;
+  v_penalty_per_day int;
+  v_submitted timestamptz;
+  v_late_days int;
+begin
+  if not public.is_assignment_teacher(p_assignment_id) then
+    raise exception 'Это не ваше задание';
+  end if;
+
+  select a.max_score, a.due_at, a.late_penalty
+  into v_max, v_due, v_penalty_per_day
+  from public.assignments a
+  where a.id = p_assignment_id;
+
+  if p_score is null or p_score < 0 or p_score > v_max then
+    raise exception 'Балл должен быть от 0 до %', v_max;
+  end if;
+
+  select s.submitted_at into v_submitted
+  from public.submissions s
+  where s.assignment_id = p_assignment_id and s.student_id = p_student_id;
+
+  if v_submitted is null then
+    raise exception 'Студент не сдал работу';
+  end if;
+
+  -- Дни опоздания: начатый день считается полным
+  v_late_days := greatest(0, ceil(extract(epoch from (v_submitted - v_due)) / 86400))::int;
+
+  update public.submissions set
+    score = p_score,
+    penalty = v_late_days * v_penalty_per_day,
+    final_score = greatest(p_score - v_late_days * v_penalty_per_day, 0),
+    feedback = coalesce(trim(p_feedback), ''),
+    graded_at = now()
+  where assignment_id = p_assignment_id and student_id = p_student_id;
+end;
+$$;
+
+drop function public.get_assignment_submissions(bigint);
+
+create function public.get_assignment_submissions(p_assignment_id bigint)
+returns table (
+  student_id uuid, full_name text, submitted_at timestamptz,
+  comment text, file_path text, file_name text,
+  score int, penalty int, final_score int, feedback text
+)
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_assignment_teacher(p_assignment_id) then
+    raise exception 'Это не ваше задание';
+  end if;
+
+  return query
+    select p.id, p.full_name, s.submitted_at, s.comment, s.file_path, s.file_name,
+           s.score, s.penalty, s.final_score, s.feedback
+    from public.assignments a
+    join public.course_members m on m.course_id = a.course_id
+    join public.profiles p on p.id = m.student_id
+    left join public.submissions s
+      on s.assignment_id = a.id and s.student_id = p.id
+    where a.id = p_assignment_id
+    order by p.full_name;
+end;
+$$;
+
+create function public.get_my_attendance_stats()
+returns table (course_id bigint, course_title text, total bigint, attended bigint)
+language sql stable set search_path = ''
+as $$
+  select
+    c.id,
+    c.title,
+    count(l.id) filter (where l.starts_at <= now()),
+    count(a.lesson_id)
+  from public.courses c
+  join public.course_members m
+    on m.course_id = c.id and m.student_id = auth.uid()
+  left join public.lessons l on l.course_id = c.id
+  left join public.attendance a
+    on a.lesson_id = l.id and a.student_id = auth.uid()
+  group by c.id, c.title
+  order by c.title;
+$$;
+
+create function public.get_course_journal(p_course_id bigint)
+returns table (
+  student_id uuid, full_name text,
+  lesson_id bigint, starts_at timestamptz, marked boolean
+)
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.courses c
+    where c.id = p_course_id and c.teacher_id = auth.uid()
+  ) then
+    raise exception 'Это не ваша дисциплина';
+  end if;
+
+  return query
+    select p.id, p.full_name, l.id, l.starts_at, (a.lesson_id is not null)
+    from public.course_members m
+    join public.profiles p on p.id = m.student_id
+    join public.lessons l on l.course_id = m.course_id and l.starts_at <= now()
+    left join public.attendance a
+      on a.lesson_id = l.id and a.student_id = p.id
+    where m.course_id = p_course_id
+    order by p.full_name, l.starts_at;
+end;
+$$;
