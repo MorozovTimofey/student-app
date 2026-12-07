@@ -14,11 +14,14 @@ export type Lesson = {
   meet_url: string | null;
 };
 
+export type Role = "student" | "teacher" | "advisor" | "admin";
+
 export type Profile = {
   id: string;
   full_name: string;
-  role: "student" | "teacher";
-  group_name: string | null;
+  role: Role;
+  group_id: number | null;
+  groups: { name: string } | null;
 };
 
 export type LessonWithCourse = Lesson & {

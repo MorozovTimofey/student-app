@@ -2,6 +2,7 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Screen } from "@/components/Screen";
 import { signOut, useAuth } from "@/lib/auth";
+import { ROLE_NAMES } from "@/lib/roles";
 import { Text, View } from "react-native";
 
 // "Морозов Тимофей" → "МТ"
@@ -18,8 +19,8 @@ export function ProfileView() {
   const { profile, session } = useAuth();
 
   const fullName = profile?.full_name ?? "";
-  const roleName = profile?.role === "teacher" ? "Преподаватель" : "Студент";
-  const groupName = profile?.group_name;
+  const roleName = profile ? ROLE_NAMES[profile.role] : "";
+  const groupName = profile?.groups?.name;
 
   return (
     <Screen>

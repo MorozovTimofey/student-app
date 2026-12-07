@@ -40,12 +40,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!session) return;
     supabase
       .from("profiles")
-      .select("id, full_name, role, group_name")
+      // groups!profiles_group_id_fkey — между profiles и groups две связи
+      // (группа студента и куратор группы), поэтому называем нужную явно
+      .select("id, full_name, role, group_id, groups!profiles_group_id_fkey(name)")
       .eq("id", session.user.id)
       .single()
       .then(({ data, error }) => {
         if (error) console.log("Профиль:", error.message);
-        else setProfile(data);
+        else setProfile(data as unknown as Profile);
       });
   }, [session?.user.id]);
 
