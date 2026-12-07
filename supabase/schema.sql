@@ -208,47 +208,6 @@ begin
 end;
 $$;
 
-create function public.mark_attendance(p_code text)
-returns bigint
-language plpgsql security definer set search_path = ''
-as $$
-declare
-  v_lesson_id bigint;
-begin
-  -- 1. Есть ли открытая отметка с таким кодом, и не устарел ли он
-  select s.lesson_id into v_lesson_id
-  from public.attendance_sessions s
-  where s.code = p_code and s.is_open and s.code_expires_at > now();
-
-  if v_lesson_id is null then
-    raise exception 'Код недействителен или устарел. Отсканируйте ещё раз';
-  end if;
-
-  -- 2. Записан ли студент на эту дисциплину
-  if not exists (
-    select 1 from public.lessons l
-    join public.course_members m on m.course_id = l.course_id
-    where l.id = v_lesson_id and m.student_id = auth.uid()
-  ) then
-    raise exception 'Вы не записаны на эту дисциплину';
-  end if;
-
-  -- 3. Не отмечался ли уже
-  if exists (
-    select 1 from public.attendance a
-    where a.lesson_id = v_lesson_id and a.student_id = auth.uid()
-  ) then
-    raise exception 'Вы уже отметились на этой паре';
-  end if;
-
-  -- 4. Всё в порядке — сохраняем отметку
-  insert into public.attendance (lesson_id, student_id, method)
-  values (v_lesson_id, auth.uid(), 'qr');
-
-  return v_lesson_id;
-end;
-$$;
-
 alter table public.attendance_sessions add column short_code text;
 
 -- Генерирует 4-значный код каждый раз, когда создаётся сессия или меняется QR-код
@@ -265,63 +224,6 @@ $$;
 create trigger attendance_sessions_short_code
 before insert or update of code on public.attendance_sessions
 for each row execute function public.set_short_code();
-
-create or replace function public.mark_attendance(p_code text)
-returns bigint
-language plpgsql security definer set search_path = ''
-as $$
-declare
-  v_lesson_id bigint;
-  v_method text := 'qr';
-begin
-  -- 1а. Код из QR: ищем среди всех открытых сессий
-  select s.lesson_id into v_lesson_id
-  from public.attendance_sessions s
-  where s.code = p_code and s.is_open and s.code_expires_at > now();
-
-  -- 1б. Не нашли — может, это 4-значный код.
-  -- Ищем только среди онлайн-пар дисциплин этого студента
-  if v_lesson_id is null then
-    select s.lesson_id into v_lesson_id
-    from public.attendance_sessions s
-    join public.lessons l on l.id = s.lesson_id
-    join public.course_members m on m.course_id = l.course_id
-    where s.short_code = p_code
-      and s.is_open and s.code_expires_at > now()
-      and l.format = 'online'
-      and m.student_id = auth.uid()
-    limit 1;
-    v_method := 'code';
-  end if;
-
-  if v_lesson_id is null then
-    raise exception 'Код недействителен или устарел';
-  end if;
-
-  -- 2. Записан ли студент на эту дисциплину
-  if not exists (
-    select 1 from public.lessons l
-    join public.course_members m on m.course_id = l.course_id
-    where l.id = v_lesson_id and m.student_id = auth.uid()
-  ) then
-    raise exception 'Вы не записаны на эту дисциплину';
-  end if;
-
-  -- 3. Не отмечался ли уже
-  if exists (
-    select 1 from public.attendance a
-    where a.lesson_id = v_lesson_id and a.student_id = auth.uid()
-  ) then
-    raise exception 'Вы уже отметились на этой паре';
-  end if;
-
-  -- 4. Сохраняем — со способом 'qr' или 'code'
-  insert into public.attendance (lesson_id, student_id, method)
-  values (v_lesson_id, auth.uid(), v_method);
-
-  return v_lesson_id;
-end;
-$$;
 
 create function public.get_lesson_roster(p_lesson_id bigint)
 returns table (student_id uuid, full_name text, marked_at timestamptz, method text)
@@ -749,3 +651,83 @@ begin
     order by p.full_name, l.starts_at;
 end;
 $$;
+
+create table public.code_attempts (
+  id bigint generated always as identity primary key,
+  student_id uuid not null references public.profiles(id) on delete cascade,
+  attempted_at timestamptz not null default now()
+);
+
+alter table public.code_attempts enable row level security;
+
+create index code_attempts_student_time
+on public.code_attempts (student_id, attempted_at);
+
+create or replace function public.mark_attendance(p_code text)
+returns bigint
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_lesson_id bigint;
+  v_method text := 'qr';
+begin
+  -- 0. Не слишком ли много неверных попыток
+  if (
+    select count(*) from public.code_attempts
+    where student_id = auth.uid()
+      and attempted_at > now() - interval '5 minutes'
+  ) >= 5 then
+    raise exception 'Слишком много неверных попыток. Подождите 5 минут';
+  end if;
+
+  -- 1а. Код из QR
+  select s.lesson_id into v_lesson_id
+  from public.attendance_sessions s
+  where s.code = p_code and s.is_open and s.code_expires_at > now();
+
+  -- 1б. 4-значный код: только онлайн-пары дисциплин этого студента
+  if v_lesson_id is null then
+    select s.lesson_id into v_lesson_id
+    from public.attendance_sessions s
+    join public.lessons l on l.id = s.lesson_id
+    join public.course_members m on m.course_id = l.course_id
+    where s.short_code = p_code
+      and s.is_open and s.code_expires_at > now()
+      and l.format = 'online'
+      and m.student_id = auth.uid()
+    limit 1;
+    v_method := 'code';
+  end if;
+
+  -- Код не подошёл: запоминаем попытку и возвращаем null (не raise — иначе запись откатится)
+  if v_lesson_id is null then
+    insert into public.code_attempts (student_id) values (auth.uid());
+    return null;
+  end if;
+
+  -- 2. Записан ли студент на эту дисциплину
+  if not exists (
+    select 1 from public.lessons l
+    join public.course_members m on m.course_id = l.course_id
+    where l.id = v_lesson_id and m.student_id = auth.uid()
+  ) then
+    raise exception 'Вы не записаны на эту дисциплину';
+  end if;
+
+  -- 3. Не отмечался ли уже
+  if exists (
+    select 1 from public.attendance a
+    where a.lesson_id = v_lesson_id and a.student_id = auth.uid()
+  ) then
+    raise exception 'Вы уже отметились на этой паре';
+  end if;
+
+  -- 4. Сохраняем
+  insert into public.attendance (lesson_id, student_id, method)
+  values (v_lesson_id, auth.uid(), v_method);
+
+  return v_lesson_id;
+end;
+$$;
+
+alter function public.set_short_code() set search_path = '';
