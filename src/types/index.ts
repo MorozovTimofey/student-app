@@ -110,3 +110,18 @@ export type JournalRow = {
   starts_at: string;
   marked: boolean;
 };
+
+export type Group = {
+  id: number;
+  name: string;
+};
+
+// Пользователь в списке администратора
+export type UserRow = {
+  id: string;
+  full_name: string;
+  email: string | null;
+  role: Role;
+  group_id: number | null;
+  groups: { name: string } | null;
+};

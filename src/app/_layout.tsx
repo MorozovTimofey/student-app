@@ -30,6 +30,8 @@ function RootNavigator() {
 
       <Stack.Protected guard={profile?.role === "admin"}>
         <Stack.Screen name="admin" />
+        <Stack.Screen name="users/new" />
+        <Stack.Screen name="users/[id]" />
       </Stack.Protected>
 
       <Stack.Protected guard={!!session}>
