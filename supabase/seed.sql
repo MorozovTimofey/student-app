@@ -11,12 +11,25 @@ insert into lessons (course_id, starts_at, ends_at, lesson_type, format, room, m
   (3, '2026-12-01 08:30+05', '2026-12-01 09:50+05', 'Лекция',   'online',  null, 'https://meet.google.com/xyz-abcd-efg'),
   (3, '2026-12-04 11:40+05', '2026-12-04 13:00+05', 'Практика', 'offline', 'ауд. 304', null);
 
--- Имена и роли
+-- Имена и роли.
+-- Тестовые пользователи (создать в Authentication → Users, пароль Test12345!):
+-- teacher@test.kz, student1@test.kz, student2@test.kz, advisor@test.kz, admin@test.kz
 update profiles set full_name = 'Нуртаева Айгерим', role = 'teacher'
   where id = (select id from auth.users where email = 'teacher@test.kz');
-update profiles set full_name = 'Морозов Тимофей', group_name = 'ИС242(3)'
+update profiles set full_name = 'Сапарова Динара', role = 'advisor'
+  where id = (select id from auth.users where email = 'advisor@test.kz');
+update profiles set full_name = 'Администратор', role = 'admin'
+  where id = (select id from auth.users where email = 'admin@test.kz');
+
+-- Группа и её куратор
+insert into groups (name, advisor_id)
+  select 'ИС242(3)', id from auth.users where email = 'advisor@test.kz';
+
+update profiles set full_name = 'Морозов Тимофей', group_name = 'ИС242(3)',
+  group_id = (select id from groups where name = 'ИС242(3)')
   where id = (select id from auth.users where email = 'student1@test.kz');
-update profiles set full_name = 'Касымова Алия', group_name = 'ИС242(3)'
+update profiles set full_name = 'Касымова Алия', group_name = 'ИС242(3)',
+  group_id = (select id from groups where name = 'ИС242(3)')
   where id = (select id from auth.users where email = 'student2@test.kz');
 
 -- Преподаватель ведёт все три дисциплины
