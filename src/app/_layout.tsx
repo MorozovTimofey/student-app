@@ -24,6 +24,14 @@ function RootNavigator() {
         <Stack.Screen name="assignment/new" />
         <Stack.Screen name="assignment/grade" />
       </Stack.Protected>
+      <Stack.Protected guard={profile?.role === "advisor"}>
+        <Stack.Screen name="advisor" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={profile?.role === "admin"}>
+        <Stack.Screen name="admin" />
+      </Stack.Protected>
+
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="lesson/[id]" />
         <Stack.Screen name="assignment/[id]" />
