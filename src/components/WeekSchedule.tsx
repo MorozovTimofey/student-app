@@ -1,6 +1,8 @@
 import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
 import { LessonCard } from "@/components/LessonCard";
 import { getLessons } from "@/lib/api/lessons";
+import { getErrorMessage } from "@/lib/errors";
 import {
   addDays,
   formatDayMonth,
@@ -10,20 +12,29 @@ import {
 } from "@/lib/format";
 import { LessonWithCourse } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 export function WeekSchedule() {
   const [weekStart, setWeekStart] = useState(startOfWeek(new Date()));
   const [selectedDay, setSelectedDay] = useState(new Date());
   const [lessons, setLessons] = useState<LessonWithCourse[]>([]);
+  const [error, setError] = useState("");
 
   // Загружаем пары недели. Срабатывает при каждой смене недели
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError("");
     getLessons(weekStart, addDays(weekStart, 7))
       .then(setLessons)
-      .catch((e) => console.log("Ошибка:", e.message));
+      .catch((e) => setError(getErrorMessage(e)));
   }, [weekStart]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   // 6 дней: Пн–Сб
   const days = [0, 1, 2, 3, 4, 5].map((i) => addDays(weekStart, i));
@@ -88,7 +99,9 @@ export function WeekSchedule() {
           );
         })}
       </View>
-      {dayLessons.length === 0 ? (
+      {error ? (
+        <ErrorState text={error} onRetry={load} />
+      ) : dayLessons.length === 0 ? (
         <EmptyState title="Пар нет" text="В этот день занятий нет" />
       ) : (
         dayLessons.map((lesson) => (

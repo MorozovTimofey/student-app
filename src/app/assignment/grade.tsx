@@ -9,6 +9,7 @@ import {
   getAssignmentSubmissions,
   gradeSubmission,
 } from "@/lib/api/submissions";
+import { getErrorMessage } from "@/lib/errors";
 import { formatDue, getLateDays } from "@/lib/format";
 import { AssignmentWithCourse, SubmissionRow } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
@@ -85,9 +86,7 @@ export default function GradeScreen() {
       );
       router.back();
     } catch (e) {
-      setError(
-        (e as { message?: string }).message ?? "Не удалось сохранить оценку",
-      );
+      setError(getErrorMessage(e));
     } finally {
       setBusy(false);
     }

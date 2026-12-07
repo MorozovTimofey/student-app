@@ -1,6 +1,7 @@
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { markAttendance } from "@/lib/api/attendance";
+import { getErrorMessage } from "@/lib/errors";
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
@@ -57,7 +58,7 @@ export default function ScanScreen() {
         params: { lessonId: String(lessonId) },
       });
     } catch (e) {
-      const message = (e as { message?: string }).message;
+      const message = getErrorMessage(e);
       setError(message ?? "Не удалось отметиться");
     } finally {
       setBusy(false);

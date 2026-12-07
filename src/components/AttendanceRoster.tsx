@@ -5,6 +5,7 @@ import {
   markManually,
   unmarkAttendance,
 } from "@/lib/api/attendance";
+import { getErrorMessage } from "@/lib/errors";
 import { formatTime } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { RosterRow } from "@/types";
@@ -61,7 +62,7 @@ export function AttendanceRoster({ lessonId }: AttendanceRosterProps) {
       await markManually(lessonId, studentId);
       load();
     } catch (e) {
-      console.log("Ошибка:", (e as { message?: string }).message);
+      getErrorMessage(e);
     }
   }
 
@@ -70,7 +71,7 @@ export function AttendanceRoster({ lessonId }: AttendanceRosterProps) {
       await unmarkAttendance(lessonId, studentId);
       load();
     } catch (e) {
-      console.log("Ошибка:", (e as { message?: string }).message);
+      getErrorMessage(e);
     }
   }
 

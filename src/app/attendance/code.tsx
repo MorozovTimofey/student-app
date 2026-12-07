@@ -1,6 +1,7 @@
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { markAttendance } from "@/lib/api/attendance";
+import { getErrorMessage } from "@/lib/errors";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -20,7 +21,7 @@ export default function AttendanceCode() {
         params: { lessonId: String(lessonId) },
       });
     } catch (e) {
-      const message = (e as { message?: string }).message;
+      const message = getErrorMessage(e);
       setError(message ?? "Не удалось отметиться");
     } finally {
       setBusy(false);

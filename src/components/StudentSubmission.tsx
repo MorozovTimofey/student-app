@@ -11,6 +11,7 @@ import {
 } from "@/lib/api/files";
 import { getMySubmission, submitAssignment } from "@/lib/api/submissions";
 import { useAuth } from "@/lib/auth";
+import { getErrorMessage } from "@/lib/errors";
 import { formatDue, getLateDays } from "@/lib/format";
 import { AssignmentWithCourse, Submission } from "@/types";
 import { useCallback, useEffect, useState } from "react";
@@ -78,9 +79,7 @@ export function StudentSubmission({ assignment }: StudentSubmissionProps) {
       setFile(null);
       load();
     } catch (e) {
-      setError(
-        (e as { message?: string }).message ?? "Не удалось отправить работу",
-      );
+      setError(getErrorMessage(e));
     } finally {
       setBusy(false);
     }
