@@ -32,6 +32,8 @@ function RootNavigator() {
         <Stack.Screen name="admin" />
         <Stack.Screen name="users/new" />
         <Stack.Screen name="users/[id]" />
+        <Stack.Screen name="groups/new" />
+        <Stack.Screen name="groups/[id]" />
       </Stack.Protected>
 
       <Stack.Protected guard={!!session}>

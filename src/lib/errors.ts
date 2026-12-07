@@ -11,5 +11,9 @@ export function getErrorMessage(e: unknown) {
   if (message.includes("JWT expired")) {
     return "Сессия истекла. Войдите снова";
   }
+  // Нарушено уникальное ограничение — например, группа с таким названием уже есть
+  if (message.includes("duplicate key")) {
+    return "Такая запись уже существует";
+  }
   return message || "Что-то пошло не так";
 }

@@ -20,6 +20,15 @@ export default function AdminLayout() {
         }}
       />
       <Tabs.Screen
+        name="groups"
+        options={{
+          title: "Группы",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="school-outline" color={color as string} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: "Профиль",

@@ -125,3 +125,21 @@ export type UserRow = {
   group_id: number | null;
   groups: { name: string } | null;
 };
+
+// Группа в списке администратора
+export type GroupRow = {
+  id: number;
+  name: string;
+  advisor_id: string | null;
+  advisor: { full_name: string } | null;
+  students: { count: number }[];
+};
+
+// Студент в составе группы
+export type StudentRow = {
+  id: string;
+  full_name: string;
+  email: string | null;
+  group_id: number | null;
+  groups: { name: string } | null;
+};
