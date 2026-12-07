@@ -2,15 +2,18 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState"; // НОВОЕ
 import { Screen } from "@/components/Screen";
 import { getCourseJournal, getTeacherCourses } from "@/lib/api/courses";
 import { useAuth } from "@/lib/auth";
+import { getErrorMessage } from "@/lib/errors";
 import { formatShortDate } from "@/lib/format";
 import { Course, JournalRow } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import { File, Paths } from "expo-file-system";
+import { useFocusEffect } from "expo-router"; // НОВОЕ
 import * as Sharing from "expo-sharing";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 
 export default function TeacherJournal() {
@@ -18,25 +21,39 @@ export default function TeacherJournal() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseId, setCourseId] = useState<number | null>(null);
   const [rows, setRows] = useState<JournalRow[]>([]);
+  const [error, setError] = useState("");
+  const [exportError, setExportError] = useState(""); // НОВОЕ: ошибка выгрузки отдельно
 
-  // Дисциплины преподавателя; первая выбрана сразу
-  useEffect(() => {
+  // ИЗМЕНЕНО: дисциплины — один раз при открытии; первая выбрана сразу
+  const loadCourses = useCallback(() => {
     if (!profile) return;
+    setError("");
     getTeacherCourses(profile.id)
       .then((loaded) => {
         setCourses(loaded);
         if (loaded.length > 0) setCourseId(loaded[0].id);
       })
-      .catch((e) => console.log("Ошибка:", e.message));
+      .catch((e) => setError(getErrorMessage(e)));
   }, [profile?.id]);
 
-  // Журнал выбранной дисциплины
   useEffect(() => {
+    loadCourses();
+  }, [loadCourses]);
+
+  // ИЗМЕНЕНО: журнал — при смене дисциплины и при каждом возврате на вкладку
+  const loadJournal = useCallback(() => {
     if (!courseId) return;
+    setError("");
     getCourseJournal(courseId)
       .then(setRows)
-      .catch((e) => console.log("Ошибка:", e.message));
+      .catch((e) => setError(getErrorMessage(e)));
   }, [courseId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadJournal();
+    }, [loadJournal]),
+  );
 
   // Длинный список → таблица
   const lessons = Array.from(
@@ -76,6 +93,7 @@ export default function TeacherJournal() {
   }
 
   async function handleExport() {
+    setExportError(""); // НОВОЕ: убираем прошлую ошибку
     const csv = buildCsv();
     const fileName = `journal-${Date.now()}.csv`;
 
@@ -98,7 +116,7 @@ export default function TeacherJournal() {
       file.write(csv);
       await Sharing.shareAsync(file.uri, { mimeType: "text/csv" });
     } catch (e) {
-      console.log("Ошибка:", (e as { message?: string }).message);
+      setExportError(getErrorMessage(e)); // ИЗМЕНЕНО: показываем, а не теряем
     }
   }
 
@@ -117,7 +135,13 @@ export default function TeacherJournal() {
         ))}
       </View>
 
-      {rows.length === 0 ? (
+      {/* ИЗМЕНЕНО: ошибка проверяется первой */}
+      {error ? (
+        <ErrorState
+          text={error}
+          onRetry={courses.length === 0 ? loadCourses : loadJournal}
+        />
+      ) : rows.length === 0 ? (
         <EmptyState
           title="Проведённых пар пока нет"
           text="Журнал заполнится после первой пары"
@@ -184,6 +208,11 @@ export default function TeacherJournal() {
             variant="secondary"
             onPress={handleExport}
           />
+
+          {/* НОВОЕ: ошибка выгрузки — под кнопкой, таблица остаётся */}
+          {exportError ? (
+            <Text className="text-red-600">{exportError}</Text>
+          ) : null}
         </>
       )}
     </Screen>

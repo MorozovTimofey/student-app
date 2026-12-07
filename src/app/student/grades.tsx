@@ -1,8 +1,10 @@
 import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
 import { Screen } from "@/components/Screen";
 import { getMyAttendanceStats } from "@/lib/api/attendance";
 import { getMyGrades } from "@/lib/api/submissions";
+import { getErrorMessage } from "@/lib/errors";
 import { AttendanceStat, GradeRow } from "@/types";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -11,23 +13,31 @@ import { Text, View } from "react-native";
 export default function StudentGrades() {
   const [stats, setStats] = useState<AttendanceStat[]>([]);
   const [grades, setGrades] = useState<GradeRow[]>([]);
+  const [error, setError] = useState("");
+
+  const load = useCallback(() => {
+    setError("");
+    Promise.all([getMyAttendanceStats(), getMyGrades()])
+      .then(([loadedStats, loadedGrades]) => {
+        setStats(loadedStats);
+        setGrades(loadedGrades);
+      })
+      .catch((e) => setError(getErrorMessage(e)));
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      Promise.all([getMyAttendanceStats(), getMyGrades()])
-        .then(([loadedStats, loadedGrades]) => {
-          setStats(loadedStats);
-          setGrades(loadedGrades);
-        })
-        .catch((e) => console.log("Ошибка:", e.message));
-    }, []),
+      load();
+    }, [load]),
   );
 
   return (
     <Screen>
       <Text className="text-ink text-3xl font-extrabold">Оценки</Text>
 
-      {stats.length === 0 ? (
+      {error ? (
+        <ErrorState text={error} onRetry={load} />
+      ) : stats.length === 0 ? (
         <EmptyState title="Дисциплин пока нет" />
       ) : (
         stats.map((stat) => {
