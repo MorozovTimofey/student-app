@@ -1,5 +1,6 @@
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import { DateField } from "@/components/DateField";
 import { FileRow } from "@/components/FileRow";
 import { Screen } from "@/components/Screen";
 import {
@@ -14,42 +15,23 @@ import {
   uploadFile,
 } from "@/lib/api/files";
 import { useAuth } from "@/lib/auth";
-import { addDays, formatDue } from "@/lib/format";
+import { getErrorMessage } from "@/lib/errors";
+import { addDays, formatDue, isSameDay } from "@/lib/format";
 import { Course } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
-// когда откроется
-const OPEN_OPTIONS = [
-  { label: "Сразу", days: 0 },
-  { label: "Завтра", days: 1 },
-  { label: "Через 3 дня", days: 3 },
-];
-
-const DUE_OPTIONS = [
-  { label: "3 дня", days: 3 },
-  { label: "Неделя", days: 7 },
-  { label: "2 недели", days: 14 },
-];
-
-// сколько дней принимать после срока
-const LATE_OPTIONS = [
-  { label: "Нет", days: 0 },
-  { label: "+3 дня", days: 3 },
-  { label: "+5 дней", days: 5 },
-];
-
-// штраф за день
 const PENALTY_OPTIONS = [1, 2, 5];
 
-// дата открытия. 0 — прямо сейчас, иначе — начало того дня
-function makeOpenDate(days: number) {
-  if (days === 0) return new Date();
-  const date = addDays(new Date(), days);
-  date.setHours(0, 0, 0, 0);
-  return date;
+type PickerName = "open" | "due" | "close";
+
+// Начало дня: 00:00
+function startOfDay(date: Date) {
+  const result = new Date(date);
+  result.setHours(0, 0, 0, 0);
+  return result;
 }
 
 // Конец дня: 23:59
@@ -65,11 +47,17 @@ export default function NewAssignmentScreen() {
   const [courseId, setCourseId] = useState<number | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [openDays, setOpenDays] = useState(0); // НОВОЕ
-  const [dueDays, setDueDays] = useState(7);
-  const [lateDays, setLateDays] = useState(0); // НОВОЕ
-  const [penalty, setPenalty] = useState(2); // НОВОЕ
-  const [file, setFile] = useState<PickedFile | null>(null); // НОВОЕ
+  const [file, setFile] = useState<PickedFile | null>(null);
+
+  // Выбранные ДНИ (без времени) — время добавим при вычислении
+  const [openDay, setOpenDay] = useState(() => new Date());
+  const [dueDay, setDueDay] = useState(() => addDays(new Date(), 7));
+  const [closeDay, setCloseDay] = useState<Date | null>(null);
+  const [penalty, setPenalty] = useState(2);
+
+  // Какой календарь сейчас открыт (только один)
+  const [activePicker, setActivePicker] = useState<PickerName | null>(null);
+
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -77,13 +65,19 @@ export default function NewAssignmentScreen() {
     if (!profile) return;
     getTeacherCourses(profile.id)
       .then(setCourses)
-      .catch((e) => console.log("Ошибка:", e.message));
+      .catch((e) => setError(getErrorMessage(e)));
   }, [profile?.id]);
 
-  // Все даты вычисляются из выбранных чипов — отдельных состояний нет
-  const openDate = makeOpenDate(openDays);
-  const dueDate = endOfDay(addDays(openDate, dueDays)); // срок — от даты открытия
-  const closeDate = lateDays > 0 ? addDays(dueDate, lateDays) : null;
+  // Точные моменты — вычисляются из выбранных дней
+  const opensToday = isSameDay(openDay, new Date());
+  const openDate = opensToday ? new Date() : startOfDay(openDay);
+  const dueDate = endOfDay(dueDay);
+  const closeDate = closeDay ? endOfDay(closeDay) : null;
+
+  // Открыть нужный календарь или закрыть, если он уже открыт
+  function togglePicker(name: PickerName) {
+    setActivePicker(activePicker === name ? null : name);
+  }
 
   async function handlePickFile() {
     const picked = await pickFile();
@@ -99,11 +93,18 @@ export default function NewAssignmentScreen() {
       setError("Введите название задания");
       return;
     }
+    if (dueDate <= openDate) {
+      setError("Срок сдачи должен быть позже открытия");
+      return;
+    }
+    if (closeDate && closeDate <= dueDate) {
+      setError("Приём должен закрываться позже срока сдачи");
+      return;
+    }
 
     setError("");
     setBusy(true);
     try {
-      // 1. Создаём задание и получаем его id
       const id = await createAssignment({
         course_id: courseId,
         title: title.trim(),
@@ -114,7 +115,6 @@ export default function NewAssignmentScreen() {
         late_penalty: closeDate ? penalty : 0,
       });
 
-      // 2. Если есть файл — загружаем в папку задания и запоминаем путь
       if (file) {
         const path = makeFilePath(`assignments/${id}`, file.name);
         await uploadFile(path, file);
@@ -123,9 +123,7 @@ export default function NewAssignmentScreen() {
 
       router.back();
     } catch (e) {
-      setError(
-        (e as { message?: string }).message ?? "Не удалось создать задание",
-      );
+      setError(getErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -180,7 +178,6 @@ export default function NewAssignmentScreen() {
         />
       </View>
 
-      {/* файл к заданию */}
       <View className="gap-2">
         <Text className="text-muted font-semibold">Файл к заданию</Text>
         {file ? (
@@ -194,53 +191,44 @@ export default function NewAssignmentScreen() {
         )}
       </View>
 
-      {/* открытие */}
-      <View className="gap-2">
-        <Text className="text-muted font-semibold">Откроется</Text>
-        <View className="flex-row flex-wrap gap-2">
-          {OPEN_OPTIONS.map((option) => (
-            <Chip
-              key={option.days}
-              label={option.label}
-              selected={option.days === openDays}
-              onPress={() => setOpenDays(option.days)}
-            />
-          ))}
-        </View>
-      </View>
+      <DateField
+        label="Откроется"
+        value={openDay}
+        valueText={
+          opensToday ? "Сегодня, сразу" : formatDue(openDate.toISOString())
+        }
+        placeholder="Выберите дату"
+        open={activePicker === "open"}
+        onToggle={() => togglePicker("open")}
+        onChange={setOpenDay}
+        minDate={new Date()}
+      />
 
-      <View className="gap-2">
-        <Text className="text-muted font-semibold">
-          Срок сдачи после открытия
-        </Text>
-        <View className="flex-row flex-wrap gap-2">
-          {DUE_OPTIONS.map((option) => (
-            <Chip
-              key={option.days}
-              label={option.label}
-              selected={option.days === dueDays}
-              onPress={() => setDueDays(option.days)}
-            />
-          ))}
-        </View>
-      </View>
+      <DateField
+        label="Срок сдачи"
+        value={dueDay}
+        valueText={formatDue(dueDate.toISOString())}
+        placeholder="Выберите дату"
+        open={activePicker === "due"}
+        onToggle={() => togglePicker("due")}
+        onChange={setDueDay}
+        minDate={openDay}
+      />
 
-      {/* приём с опозданием */}
-      <View className="gap-2">
-        <Text className="text-muted font-semibold">Принимать после срока</Text>
-        <View className="flex-row flex-wrap gap-2">
-          {LATE_OPTIONS.map((option) => (
-            <Chip
-              key={option.days}
-              label={option.label}
-              selected={option.days === lateDays}
-              onPress={() => setLateDays(option.days)}
-            />
-          ))}
-        </View>
-      </View>
+      <DateField
+        label="Приём после срока"
+        value={closeDay}
+        valueText={
+          closeDate ? `до ${formatDue(closeDate.toISOString())}` : null
+        }
+        placeholder="Не принимать"
+        open={activePicker === "close"}
+        onToggle={() => togglePicker("close")}
+        onChange={setCloseDay}
+        minDate={addDays(dueDay, 1)}
+        onClear={() => setCloseDay(null)}
+      />
 
-      {/* штраф — только если опоздания принимаются */}
       {closeDate ? (
         <View className="gap-2">
           <Text className="text-muted font-semibold">
@@ -258,22 +246,6 @@ export default function NewAssignmentScreen() {
           </View>
         </View>
       ) : null}
-
-      {/* итог по датам */}
-      <View className="bg-primary-soft rounded-2xl p-4 gap-1">
-        <Text className="text-primary-dark">
-          Откроется:{" "}
-          {openDays === 0 ? "сразу" : formatDue(openDate.toISOString())}
-        </Text>
-        <Text className="text-primary-dark font-bold">
-          Срок: {formatDue(dueDate.toISOString())}
-        </Text>
-        <Text className="text-primary-dark">
-          {closeDate
-            ? `Приём до ${formatDue(closeDate.toISOString())}, −${penalty} за день`
-            : "После срока не принимается"}
-        </Text>
-      </View>
 
       {error ? <Text className="text-red-600">{error}</Text> : null}
 
