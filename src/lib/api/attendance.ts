@@ -30,6 +30,7 @@ export async function markAttendance(code: string) {
     p_code: code,
   });
   if (error) throw error;
+  if (data === null) throw new Error("Код недействителен или устарел");
   return data as number;
 }
 
