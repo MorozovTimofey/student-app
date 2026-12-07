@@ -3,7 +3,8 @@ create table profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
   role text not null check (role in ('student', 'teacher', 'advisor', 'admin')),
-  group_name text
+  group_name text,  -- устарело с версии 2.0, группа — через group_id
+  email text
 );
 
 -- Дисциплины
@@ -50,8 +51,8 @@ language plpgsql
 security definer set search_path = ''
 as $$
 begin
-  insert into public.profiles (id, full_name, role)
-  values (new.id, new.email, 'student');
+  insert into public.profiles (id, full_name, role, email)
+  values (new.id, new.email, 'student', new.email);
   return new;
 end;
 $$;
@@ -817,3 +818,49 @@ create policy "admin reads all memberships" on public.course_members
 create policy "admin reads all lessons" on public.lessons
   for select to authenticated
   using (public.is_admin());
+
+-- ---------------------------------------------------------------------
+-- Управление пользователями (день 16)
+-- ---------------------------------------------------------------------
+
+-- 3. Смена роли и группы — только администратор
+create function public.admin_update_user(
+  p_user_id uuid,
+  p_role text,
+  p_group_id bigint
+)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Только администратор может менять роли';
+  end if;
+
+  if p_role not in ('student', 'teacher', 'advisor', 'admin') then
+    raise exception 'Неизвестная роль';
+  end if;
+
+  -- Защита от «запереть самого себя»: последний админ не может стать студентом
+  if p_user_id = auth.uid() and p_role <> 'admin' then
+    raise exception 'Нельзя снять роль администратора с самого себя';
+  end if;
+
+  update public.profiles
+  set role = p_role,
+      group_id = case when p_role = 'student' then p_group_id else null end
+  where id = p_user_id;
+
+  if not found then
+    raise exception 'Пользователь не найден';
+  end if;
+
+  -- Перестал быть эдвайзером — снимаем его с кураторства групп
+  if p_role <> 'advisor' then
+    update public.groups set advisor_id = null where advisor_id = p_user_id;
+  end if;
+end;
+$$;
+
+-- Права для серверной функции admin-create-user (service_role обходит RLS, но не GRANT)
+grant select, update on public.profiles to service_role;
