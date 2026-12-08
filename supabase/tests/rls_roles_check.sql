@@ -1,5 +1,5 @@
 -- =====================================================================
--- Проверка прав всех четырёх ролей на сервере (день 20)
+-- Проверка прав всех четырёх ролей на сервере (дни 20, 36)
 --
 -- Как запустить: SQL Editor → вставить весь файл → Run.
 -- Скрипт по очереди «входит» под каждым тестовым пользователем
@@ -136,6 +136,39 @@ select pg_temp.check_as('admin@test.kz', 'дисциплины: все',
   'select count(*) from public.courses', 'select count(*) from public.courses');
 select pg_temp.check_as('admin@test.kz', 'оценки не видит',
   'select count(*) from public.submissions', 'select 0');
+
+-- ---------- Чат и объявления (версия 2.0) ----------
+select pg_temp.check_as('student1@test.kz', 'чат: сообщения только своих диалогов',
+  'select count(*) from public.messages',
+  'select count(*) from public.messages m
+     join public.conversation_members cm on cm.conversation_id = m.conversation_id
+    where cm.user_id = :uid');
+select pg_temp.check_as('student1@test.kz', 'чат: нельзя писать в чужой диалог',
+  format('with i as (insert into public.messages (conversation_id, author_id, body)
+          values (%s, :uid, ''тест'') returning 1) select count(*) from i',
+    (select coalesce(min(cv.id), -1) from public.conversations cv
+     where not exists (select 1 from public.conversation_members cm
+                       join auth.users u on u.id = cm.user_id
+                       where cm.conversation_id = cv.id and u.email = 'student1@test.kz'))),
+  'select 0');
+select pg_temp.check_as('student1@test.kz', 'чат: нельзя писать от чужого имени',
+  format('with i as (insert into public.messages (conversation_id, author_id, body)
+          select cm.conversation_id, %L, ''тест'' from public.conversation_members cm
+          where cm.user_id = :uid limit 1 returning 1) select count(*) from i',
+    (select id from auth.users where email = 'student2@test.kz')),
+  'select 0');
+select pg_temp.check_as('student1@test.kz', 'объявление всем — запрещено',
+  'select count(*) from public.create_announcement(''all'', null, ''тест'', '''')',
+  'select 0');
+select pg_temp.check_as('student1@test.kz', 'личный чат с другим студентом — запрещён',
+  format('select count(*) from public.start_direct_chat(%L)',
+    (select id from auth.users where email = 'student2@test.kz')),
+  'select 0');
+select pg_temp.check_as('admin@test.kz', 'чужие переписки не читает',
+  'select count(*) from public.messages', 'select 0');
+select pg_temp.check_as('teacher@test.kz', 'чат: только свои диалоги',
+  'select count(*) from public.conversations',
+  'select count(*) from public.conversation_members where user_id = :uid');
 
 -- ---------- Отчёт ----------
 select

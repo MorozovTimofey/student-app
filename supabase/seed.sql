@@ -64,3 +64,31 @@ select id, 'Адаптивная вёрстка лендинга',
   'Сверстайте лендинг, который корректно выглядит на телефоне и на компьютере.',
   now() + interval '10 days'
 from public.courses where title = 'Веб-технологии';
+-- ---------------------------------------------------------------------
+-- Версия 2.0: объявления и сообщения
+-- Чаты группы и дисциплин уже созданы триггерами вместе с группой и дисциплинами
+-- ---------------------------------------------------------------------
+insert into public.announcements (author_id, scope, title, body)
+select id, 'all', 'Добро пожаловать в версию 2.0',
+  'Теперь в приложении есть чат с преподавателями и куратором, объявления и тёмная тема.'
+from auth.users where email = 'admin@test.kz';
+
+insert into public.announcements (author_id, scope, group_id, title, body)
+select u.id, 'group', g.id, 'Кураторский час в пятницу',
+  'Собираемся в 13:10 в ауд. 210. Обсудим сессию и долги по заданиям.'
+from auth.users u, public.groups g
+where u.email = 'advisor@test.kz' and g.name = 'ИС242(3)';
+
+insert into public.messages (conversation_id, author_id, body)
+select cv.id, u.id, 'Всем привет! Кто уже сделал ER-диаграмму?'
+from public.conversations cv
+join public.groups g on g.id = cv.group_id
+cross join auth.users u
+where g.name = 'ИС242(3)' and u.email = 'student1@test.kz';
+
+insert into public.messages (conversation_id, author_id, body)
+select cv.id, u.id, 'Напоминаю: срок сдачи — послезавтра в 23:59.'
+from public.conversations cv
+join public.groups g on g.id = cv.group_id
+cross join auth.users u
+where g.name = 'ИС242(3)' and u.email = 'advisor@test.kz';

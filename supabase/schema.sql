@@ -1441,3 +1441,684 @@ begin
   order by a.due_at desc;
 end;
 $$;
+
+-- =====================================================================
+-- День 23. Объявления: преподаватель — дисциплине, эдвайзер — группе,
+-- администратор — всем
+-- =====================================================================
+
+create table public.announcements (
+  id bigint generated always as identity primary key,
+  author_id uuid not null references public.profiles(id) on delete cascade,
+  scope text not null check (scope in ('all', 'group', 'course')),
+  group_id bigint references public.groups(id) on delete cascade,
+  course_id bigint references public.courses(id) on delete cascade,
+  title text not null check (length(trim(title)) > 0),
+  body text not null default '',
+  created_at timestamptz not null default now(),
+  -- адресат указан ровно один и соответствует типу
+  constraint announcements_target check (
+    (scope = 'all' and group_id is null and course_id is null) or
+    (scope = 'group' and group_id is not null and course_id is null) or
+    (scope = 'course' and course_id is not null and group_id is null)
+  )
+);
+
+create index announcements_created on public.announcements (created_at desc);
+
+alter table public.announcements enable row level security;
+grant select, delete on public.announcements to authenticated;
+
+-- Читать: всем — общие; группе — её студентам и куратору;
+-- дисциплине — тем, кто видит дисциплину (RLS courses: преподаватель и записанные);
+-- автор и администратор — всё
+create policy "read announcements" on public.announcements
+  for select to authenticated
+  using (
+    scope = 'all'
+    or author_id = auth.uid()
+    or public.is_admin()
+    or (scope = 'group' and (group_id = public.my_group_id()
+                             or public.is_group_advisor(group_id)))
+    or (scope = 'course' and exists (
+          select 1 from public.courses c where c.id = announcements.course_id))
+  );
+
+-- Удалять: автор или администратор
+create policy "delete own announcements" on public.announcements
+  for delete to authenticated
+  using (author_id = auth.uid() or public.is_admin());
+
+-- Опубликовать. Кому можно писать — решает функция, а не приложение
+create function public.create_announcement(
+  p_scope text,
+  p_target_id bigint,
+  p_title text,
+  p_body text
+)
+returns bigint
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_id bigint;
+begin
+  if coalesce(trim(p_title), '') = '' then
+    raise exception 'Введите заголовок';
+  end if;
+
+  if p_scope = 'all' then
+    if not public.is_admin() then
+      raise exception 'Объявление для всех публикует только администратор';
+    end if;
+  elsif p_scope = 'group' then
+    if not (public.is_group_advisor(p_target_id) or public.is_admin()) then
+      raise exception 'Писать группе может только её куратор';
+    end if;
+  elsif p_scope = 'course' then
+    if not (public.is_admin() or exists (
+      select 1 from public.courses where id = p_target_id and teacher_id = auth.uid()
+    )) then
+      raise exception 'Писать дисциплине может только её преподаватель';
+    end if;
+  else
+    raise exception 'Неизвестный адресат';
+  end if;
+
+  insert into public.announcements (author_id, scope, group_id, course_id, title, body)
+  values (
+    auth.uid(), p_scope,
+    case when p_scope = 'group' then p_target_id end,
+    case when p_scope = 'course' then p_target_id end,
+    trim(p_title), coalesce(trim(p_body), '')
+  )
+  returning id into v_id;
+
+  return v_id;
+end;
+$$;
+
+-- Лента: объявления с именем автора и адресатом.
+-- Функция нужна, потому что студент по RLS не видит профиль преподавателя.
+-- security invoker (по умолчанию) — сами объявления фильтрует RLS выше,
+-- а имена авторов и названия берёт вспомогательная definer-функция.
+create function public.announcement_meta(p_id bigint)
+returns table (author_name text, target_name text)
+language sql stable security definer set search_path = ''
+as $$
+  select p.full_name,
+         case a.scope
+           when 'all' then 'Всем'
+           when 'group' then (select g.name from public.groups g where g.id = a.group_id)
+           else (select c.title from public.courses c where c.id = a.course_id)
+         end
+  from public.announcements a
+  join public.profiles p on p.id = a.author_id
+  where a.id = p_id;
+$$;
+
+create function public.get_announcements(p_limit int default 30)
+returns table (
+  id bigint,
+  scope text,
+  title text,
+  body text,
+  created_at timestamptz,
+  author_id uuid,
+  author_name text,
+  target_name text
+)
+language sql stable set search_path = ''
+as $$
+  select a.id, a.scope, a.title, a.body, a.created_at, a.author_id,
+         m.author_name, m.target_name
+  from public.announcements a
+  cross join lateral public.announcement_meta(a.id) m
+  order by a.created_at desc
+  limit p_limit;
+$$;
+
+alter publication supabase_realtime add table public.announcements;
+
+-- =====================================================================
+-- День 24. Чат: таблицы, правила, автоматические чаты групп и дисциплин
+-- =====================================================================
+
+-- 1. Диалог: личный, группы или дисциплины
+create table public.conversations (
+  id bigint generated always as identity primary key,
+  kind text not null check (kind in ('direct', 'group', 'course')),
+  group_id bigint unique references public.groups(id) on delete cascade,
+  course_id bigint unique references public.courses(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  last_message_at timestamptz,
+  constraint conversations_target check (
+    (kind = 'direct' and group_id is null and course_id is null) or
+    (kind = 'group' and group_id is not null and course_id is null) or
+    (kind = 'course' and course_id is not null and group_id is null)
+  )
+);
+
+-- 2. Участники и до какого момента каждый прочитал диалог
+create table public.conversation_members (
+  conversation_id bigint not null references public.conversations(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  last_read_at timestamptz not null default now(),
+  primary key (conversation_id, user_id)
+);
+
+create index conversation_members_user on public.conversation_members (user_id);
+
+-- 3. Сообщения
+create table public.messages (
+  id bigint generated always as identity primary key,
+  conversation_id bigint not null references public.conversations(id) on delete cascade,
+  author_id uuid not null references public.profiles(id) on delete cascade,
+  body text not null default '',
+  file_path text,
+  file_name text,
+  created_at timestamptz not null default now(),
+  constraint messages_not_empty check (length(trim(body)) > 0 or file_path is not null),
+  constraint messages_length check (length(body) <= 4000)
+);
+
+create index messages_conversation_time on public.messages (conversation_id, created_at desc);
+
+-- 4. Помощник: состою ли я в диалоге (definer — чтобы правила не зациклились)
+create function public.is_conversation_member(p_conversation_id bigint)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.conversation_members
+    where conversation_id = p_conversation_id and user_id = auth.uid()
+  );
+$$;
+
+-- 5. Правила. Администратор чужие переписки НЕ читает — исключения для него нет.
+alter table public.conversations enable row level security;
+alter table public.conversation_members enable row level security;
+alter table public.messages enable row level security;
+
+grant select on public.conversations, public.conversation_members to authenticated;
+grant select, insert on public.messages to authenticated;
+
+create policy "members read conversations" on public.conversations
+  for select to authenticated
+  using (public.is_conversation_member(id));
+
+create policy "members read members" on public.conversation_members
+  for select to authenticated
+  using (public.is_conversation_member(conversation_id));
+
+create policy "members read messages" on public.messages
+  for select to authenticated
+  using (public.is_conversation_member(conversation_id));
+
+-- Писать: только от своего имени и только в свой диалог
+create policy "members send messages" on public.messages
+  for insert to authenticated
+  with check (author_id = auth.uid() and public.is_conversation_member(conversation_id));
+
+-- 6. Время последнего сообщения — для сортировки списка диалогов
+create function public.touch_conversation()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.conversations set last_message_at = new.created_at
+  where id = new.conversation_id;
+  -- автор своё сообщение прочитал
+  update public.conversation_members set last_read_at = new.created_at
+  where conversation_id = new.conversation_id and user_id = new.author_id;
+  return new;
+end;
+$$;
+
+create trigger messages_touch_conversation
+after insert on public.messages
+for each row execute function public.touch_conversation();
+
+-- 7. Автоматический состав чатов групп и дисциплин.
+--    Чат группы: студенты группы + куратор. Чат дисциплины: записанные студенты + преподаватель.
+
+-- Добавить / убрать участника (on conflict — если уже есть)
+create function public.chat_add(p_conversation_id bigint, p_user_id uuid)
+returns void
+language sql security definer set search_path = ''
+as $$
+  insert into public.conversation_members (conversation_id, user_id)
+  select p_conversation_id, p_user_id
+  where p_conversation_id is not null and p_user_id is not null
+  on conflict do nothing;
+$$;
+
+create function public.chat_remove(p_conversation_id bigint, p_user_id uuid)
+returns void
+language sql security definer set search_path = ''
+as $$
+  delete from public.conversation_members
+  where conversation_id = p_conversation_id and user_id = p_user_id;
+$$;
+
+revoke execute on function public.chat_add(bigint, uuid) from public, anon, authenticated;
+revoke execute on function public.chat_remove(bigint, uuid) from public, anon, authenticated;
+
+-- 7а. Новая группа → чат группы с куратором
+create function public.group_chat_sync()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_conv bigint;
+begin
+  if tg_op = 'INSERT' then
+    insert into public.conversations (kind, group_id) values ('group', new.id)
+    returning id into v_conv;
+  else
+    select id into v_conv from public.conversations where group_id = new.id;
+    perform public.chat_remove(v_conv, old.advisor_id);
+  end if;
+  perform public.chat_add(v_conv, new.advisor_id);
+  return new;
+end;
+$$;
+
+create trigger groups_chat_insert
+after insert on public.groups
+for each row execute function public.group_chat_sync();
+
+create trigger groups_chat_advisor
+after update of advisor_id on public.groups
+for each row when (old.advisor_id is distinct from new.advisor_id)
+execute function public.group_chat_sync();
+
+-- 7б. Студента перевели в другую группу → меняется чат группы
+create function public.student_group_chat_sync()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform public.chat_remove(
+    (select id from public.conversations where group_id = old.group_id), new.id);
+  if new.role = 'student' then
+    perform public.chat_add(
+      (select id from public.conversations where group_id = new.group_id), new.id);
+  end if;
+  return new;
+end;
+$$;
+
+create trigger profiles_group_chat
+after update of group_id on public.profiles
+for each row when (old.group_id is distinct from new.group_id)
+execute function public.student_group_chat_sync();
+
+-- 7в. Новая дисциплина → чат дисциплины с преподавателем; смена преподавателя
+create function public.course_chat_sync()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_conv bigint;
+begin
+  if tg_op = 'INSERT' then
+    insert into public.conversations (kind, course_id) values ('course', new.id)
+    returning id into v_conv;
+  else
+    select id into v_conv from public.conversations where course_id = new.id;
+    perform public.chat_remove(v_conv, old.teacher_id);
+  end if;
+  perform public.chat_add(v_conv, new.teacher_id);
+  return new;
+end;
+$$;
+
+create trigger courses_chat_insert
+after insert on public.courses
+for each row execute function public.course_chat_sync();
+
+create trigger courses_chat_teacher
+after update of teacher_id on public.courses
+for each row when (old.teacher_id is distinct from new.teacher_id)
+execute function public.course_chat_sync();
+
+-- 7г. Студента записали на дисциплину / отписали → чат дисциплины
+create function public.course_member_chat_sync()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    perform public.chat_add(
+      (select id from public.conversations where course_id = new.course_id), new.student_id);
+    return new;
+  else
+    perform public.chat_remove(
+      (select id from public.conversations where course_id = old.course_id), old.student_id);
+    return old;
+  end if;
+end;
+$$;
+
+create trigger course_members_chat
+after insert or delete on public.course_members
+for each row execute function public.course_member_chat_sync();
+
+
+-- 9. Живые обновления: новые сообщения и отметки о прочтении
+alter publication supabase_realtime add table public.messages;
+alter publication supabase_realtime add table public.conversation_members;
+
+-- =====================================================================
+-- Дни 25–28. Чат: список диалогов, личные диалоги, прочтение
+-- =====================================================================
+
+-- 0. Аватар пользователя (загружается в настройках, день 29): путь в бакете avatars
+alter table public.profiles add column avatar_path text;
+
+-- 1. С кем мне можно начать личный диалог (правила ролей в одном месте)
+--    студент   → преподаватели своих дисциплин, куратор своей группы
+--    преподав. → студенты своих дисциплин, кураторы групп на своих дисциплинах
+--    эдвайзер  → студенты своих групп, преподаватели дисциплин своих групп
+--    админ     → никто (для него — объявления)
+create function public.get_chat_contacts()
+returns table (user_id uuid, full_name text, role text, note text)
+language sql stable security definer set search_path = ''
+as $$
+  with me as (
+    select id, role, group_id from public.profiles where id = auth.uid()
+  ),
+  pairs as (
+    -- студент → преподаватели
+    select c.teacher_id as uid, c.title as note
+    from me
+    join public.course_members m on m.student_id = me.id
+    join public.courses c on c.id = m.course_id
+    where me.role = 'student' and c.teacher_id is not null
+    union all
+    -- студент → куратор
+    select g.advisor_id, 'Куратор группы ' || g.name
+    from me join public.groups g on g.id = me.group_id
+    where me.role = 'student' and g.advisor_id is not null
+    union all
+    -- преподаватель → студенты
+    select m.student_id, coalesce(g.name, c.title)
+    from me
+    join public.courses c on c.teacher_id = me.id
+    join public.course_members m on m.course_id = c.id
+    join public.profiles s on s.id = m.student_id
+    left join public.groups g on g.id = s.group_id
+    where me.role = 'teacher'
+    union all
+    -- преподаватель → кураторы
+    select g.advisor_id, 'Куратор группы ' || g.name
+    from me
+    join public.courses c on c.teacher_id = me.id
+    join public.course_groups cg on cg.course_id = c.id
+    join public.groups g on g.id = cg.group_id
+    where me.role = 'teacher' and g.advisor_id is not null
+    union all
+    -- эдвайзер → студенты
+    select s.id, g.name
+    from me
+    join public.groups g on g.advisor_id = me.id
+    join public.profiles s on s.group_id = g.id and s.role = 'student'
+    where me.role = 'advisor'
+    union all
+    -- эдвайзер → преподаватели
+    select c.teacher_id, c.title
+    from me
+    join public.groups g on g.advisor_id = me.id
+    join public.course_groups cg on cg.group_id = g.id
+    join public.courses c on c.id = cg.course_id
+    where me.role = 'advisor' and c.teacher_id is not null
+  )
+  select p.id, p.full_name, p.role, string_agg(distinct pairs.note, ', ')
+  from pairs
+  join public.profiles p on p.id = pairs.uid
+  where p.id <> auth.uid()
+  group by p.id, p.full_name, p.role
+  order by p.full_name;
+$$;
+
+-- 2. Открыть личный диалог: найти существующий или создать новый
+create function public.start_direct_chat(p_user_id uuid)
+returns bigint
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_conv bigint;
+begin
+  if not exists (select 1 from public.get_chat_contacts() c where c.user_id = p_user_id) then
+    raise exception 'Этому пользователю писать нельзя';
+  end if;
+
+  -- уже есть личный диалог ровно с этими двумя?
+  select cv.id into v_conv
+  from public.conversations cv
+  join public.conversation_members a on a.conversation_id = cv.id and a.user_id = auth.uid()
+  join public.conversation_members b on b.conversation_id = cv.id and b.user_id = p_user_id
+  where cv.kind = 'direct'
+  limit 1;
+
+  if v_conv is null then
+    insert into public.conversations (kind) values ('direct') returning id into v_conv;
+    insert into public.conversation_members (conversation_id, user_id)
+    values (v_conv, auth.uid()), (v_conv, p_user_id);
+  end if;
+
+  return v_conv;
+end;
+$$;
+
+-- 3. Мои диалоги: название, последнее сообщение, сколько непрочитанных
+create function public.get_my_conversations()
+returns table (
+  id bigint,
+  kind text,
+  title text,
+  subtitle text,
+  last_body text,
+  last_at timestamptz,
+  last_author_name text,
+  last_is_mine boolean,
+  unread int
+)
+language sql stable security definer set search_path = ''
+as $$
+  select cv.id,
+         cv.kind,
+         case cv.kind
+           when 'group' then 'Группа ' || g.name
+           when 'course' then c.title
+           else other.full_name
+         end,
+         case cv.kind
+           when 'group' then 'Чат группы'
+           when 'course' then 'Чат дисциплины'
+           else case other.role
+             when 'teacher' then 'Преподаватель'
+             when 'advisor' then 'Эдвайзер'
+             when 'student' then 'Студент'
+             else 'Администратор' end
+         end,
+         last.body_or_file,
+         last.created_at,
+         last.author_name,
+         last.author_id = auth.uid(),
+         (select count(*)::int from public.messages msg
+          where msg.conversation_id = cv.id
+            and msg.created_at > me.last_read_at
+            and msg.author_id <> auth.uid())
+  from public.conversation_members me
+  join public.conversations cv on cv.id = me.conversation_id
+  left join public.groups g on g.id = cv.group_id
+  left join public.courses c on c.id = cv.course_id
+  left join lateral (
+    select p.full_name, p.role
+    from public.conversation_members om
+    join public.profiles p on p.id = om.user_id
+    where om.conversation_id = cv.id and om.user_id <> auth.uid()
+    limit 1
+  ) other on cv.kind = 'direct'
+  left join lateral (
+    select case when trim(msg.body) <> '' then msg.body else '📎 ' || msg.file_name end
+             as body_or_file,
+           msg.created_at, msg.author_id, ap.full_name as author_name
+    from public.messages msg
+    join public.profiles ap on ap.id = msg.author_id
+    where msg.conversation_id = cv.id
+    order by msg.created_at desc
+    limit 1
+  ) last on true
+  where me.user_id = auth.uid()
+    -- пустые личные диалоги не показываем, а чаты групп и дисциплин — всегда
+    and (cv.kind <> 'direct' or cv.last_message_at is not null)
+  order by coalesce(cv.last_message_at, cv.created_at) desc;
+$$;
+
+-- 4. Участники диалога: имена для подписей и время прочтения для «✓✓»
+create function public.get_conversation_members(p_conversation_id bigint)
+returns table (user_id uuid, full_name text, role text, avatar_path text, last_read_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $$
+#variable_conflict use_column
+begin
+  if not public.is_conversation_member(p_conversation_id) then
+    raise exception 'Вы не участник этого диалога';
+  end if;
+
+  return query
+  select p.id, p.full_name, p.role, p.avatar_path, m.last_read_at
+  from public.conversation_members m
+  join public.profiles p on p.id = m.user_id
+  where m.conversation_id = p_conversation_id
+  order by p.full_name;
+end;
+$$;
+
+-- 5. Я прочитал диалог
+create function public.mark_conversation_read(p_conversation_id bigint)
+returns void
+language sql security definer set search_path = ''
+as $$
+  update public.conversation_members
+  set last_read_at = now()
+  where conversation_id = p_conversation_id and user_id = auth.uid();
+$$;
+
+-- 6. Всего непрочитанных — для значка на вкладке «Чат»
+create function public.get_unread_total()
+returns int
+language sql stable security definer set search_path = ''
+as $$
+  select count(*)::int
+  from public.conversation_members me
+  join public.messages msg
+    on msg.conversation_id = me.conversation_id
+   and msg.created_at > me.last_read_at
+   and msg.author_id <> auth.uid()
+  where me.user_id = auth.uid();
+$$;
+
+-- =====================================================================
+-- Дни 29–30. Настройки: имя и аватар
+-- =====================================================================
+
+-- 1. Бакет для аватаров. Публичный: аватар — не секрет, а ссылка без срока
+--    нужна, чтобы картинка кешировалась и не перезапрашивалась
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 2097152, array['image/jpeg', 'image/png', 'image/webp']);
+
+-- Загружать и заменять — только в свою папку avatars/<мой id>/
+create policy "upload own avatar" on storage.objects
+for insert to authenticated
+with check (
+  bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+create policy "update own avatar" on storage.objects
+for update to authenticated
+using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+create policy "delete own avatar" on storage.objects
+for delete to authenticated
+using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 2. Изменить своё имя и аватар.
+--    Прямого update на profiles у пользователя нет — иначе он мог бы сменить себе роль.
+create function public.update_my_profile(p_full_name text, p_avatar_path text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if length(trim(coalesce(p_full_name, ''))) < 2 then
+    raise exception 'Введите имя';
+  end if;
+
+  if p_avatar_path is not null and p_avatar_path not like (auth.uid()::text || '/%') then
+    raise exception 'Неверный путь к аватару';
+  end if;
+
+  update public.profiles
+  set full_name = trim(p_full_name),
+      avatar_path = p_avatar_path
+  where id = auth.uid();
+end;
+$$;
+
+-- =====================================================================
+-- День 34. Вложения в чате
+-- Файлы лежат в бакете files: chat/<id диалога>/<id автора>/<время>.<расширение>
+-- =====================================================================
+
+-- 1. Хранилище: читать — участники диалога; загружать — участник в свою папку.
+--    Правила бакета files пересоздаются с новой веткой 'chat'.
+drop policy "read files" on storage.objects;
+drop policy "upload files" on storage.objects;
+
+create policy "read files" on storage.objects
+for select to authenticated
+using (
+  bucket_id = 'files' and
+  case (storage.foldername(name))[1]
+    when 'assignments' then exists (
+      select 1 from public.assignments a
+      where a.id = ((storage.foldername(name))[2])::bigint
+    )
+    when 'submissions' then
+      (storage.foldername(name))[3] = auth.uid()::text
+      or public.is_assignment_teacher(((storage.foldername(name))[2])::bigint)
+    when 'chat' then
+      public.is_conversation_member(((storage.foldername(name))[2])::bigint)
+    else false
+  end
+);
+
+create policy "upload files" on storage.objects
+for insert to authenticated
+with check (
+  bucket_id = 'files' and
+  case (storage.foldername(name))[1]
+    when 'assignments' then
+      public.is_assignment_teacher(((storage.foldername(name))[2])::bigint)
+    when 'submissions' then
+      (storage.foldername(name))[3] = auth.uid()::text
+    when 'chat' then
+      (storage.foldername(name))[3] = auth.uid()::text
+      and public.is_conversation_member(((storage.foldername(name))[2])::bigint)
+    else false
+  end
+);
+
+-- 2. Сообщение может ссылаться только на файл из своей папки этого диалога
+drop policy "members send messages" on public.messages;
+
+create policy "members send messages" on public.messages
+  for insert to authenticated
+  with check (
+    author_id = auth.uid()
+    and public.is_conversation_member(conversation_id)
+    and (file_path is null
+         or file_path like ('chat/' || conversation_id || '/' || auth.uid() || '/%'))
+  );
