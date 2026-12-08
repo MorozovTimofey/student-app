@@ -914,3 +914,530 @@ begin
   where id = p_student_id;
 end;
 $$;
+
+-- =====================================================================
+-- День 18. Дисциплины: создание, преподаватель, запись групп
+-- =====================================================================
+
+-- 1. Какие группы записаны на какую дисциплину.
+--    Запись делается для всей группы сразу, а course_members
+--    (на ней работает вся версия 1.0) заполняется автоматически триггерами.
+create table public.course_groups (
+  course_id bigint not null references public.courses(id) on delete cascade,
+  group_id bigint not null references public.groups(id) on delete cascade,
+  primary key (course_id, group_id)
+);
+
+alter table public.course_groups enable row level security;
+grant select, insert, delete on public.course_groups to authenticated;
+
+-- 2. Администратор управляет дисциплинами
+grant insert, update, delete on public.courses to authenticated;
+
+create policy "admin manages courses" on public.courses
+  for all to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- 3. Правила для записей групп
+-- Читать: администратор; преподаватель дисциплины; куратор группы; студент своей группы
+create policy "read course groups" on public.course_groups
+  for select to authenticated
+  using (
+    public.is_admin()
+    or public.is_group_advisor(group_id)
+    or group_id = public.my_group_id()
+    or exists (
+      select 1 from public.courses c
+      where c.id = course_groups.course_id and c.teacher_id = auth.uid()
+    )
+  );
+
+-- Записывать и отписывать — только администратор
+create policy "admin manages course groups" on public.course_groups
+  for all to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- 4. Преподавателем дисциплины может быть только преподаватель
+create function public.check_course_teacher()
+returns trigger
+language plpgsql set search_path = ''
+as $$
+begin
+  if new.teacher_id is not null and not exists (
+    select 1 from public.profiles
+    where id = new.teacher_id and role = 'teacher'
+  ) then
+    raise exception 'Вести дисциплину может только преподаватель';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger courses_check_teacher
+before insert or update of teacher_id on public.courses
+for each row execute function public.check_course_teacher();
+
+-- 5. Синхронизация course_members.
+--    security definer — триггер пишет в course_members, куда у пользователей нет прав.
+
+-- 5а. Группу записали → все её студенты записаны на дисциплину
+create function public.course_group_added()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  insert into public.course_members (course_id, student_id)
+  select new.course_id, p.id
+  from public.profiles p
+  where p.group_id = new.group_id and p.role = 'student'
+  on conflict do nothing;
+  return new;
+end;
+$$;
+
+create trigger course_groups_added
+after insert on public.course_groups
+for each row execute function public.course_group_added();
+
+-- 5б. Группу отписали → её студенты отписаны
+create function public.course_group_removed()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  delete from public.course_members m
+  using public.profiles p
+  where m.course_id = old.course_id
+    and m.student_id = p.id
+    and p.group_id = old.group_id;
+  return old;
+end;
+$$;
+
+create trigger course_groups_removed
+after delete on public.course_groups
+for each row execute function public.course_group_removed();
+
+-- 5в. Студента перевели в другую группу → дисциплины старой группы убираются,
+--     дисциплины новой группы добавляются
+create function public.student_group_changed()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if old.group_id is not null then
+    delete from public.course_members m
+    using public.course_groups cg
+    where cg.group_id = old.group_id
+      and m.course_id = cg.course_id
+      and m.student_id = new.id;
+  end if;
+
+  if new.group_id is not null and new.role = 'student' then
+    insert into public.course_members (course_id, student_id)
+    select cg.course_id, new.id
+    from public.course_groups cg
+    where cg.group_id = new.group_id
+    on conflict do nothing;
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger profiles_group_changed
+after update of group_id on public.profiles
+for each row
+when (old.group_id is distinct from new.group_id)
+execute function public.student_group_changed();
+
+
+-- 7. Закрываем «известное ограничение» дня 16:
+--    перестал быть преподавателем — дисциплины остаются без преподавателя
+create or replace function public.admin_update_user(
+  p_user_id uuid,
+  p_role text,
+  p_group_id bigint
+)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Только администратор может менять роли';
+  end if;
+
+  if p_role not in ('student', 'teacher', 'advisor', 'admin') then
+    raise exception 'Неизвестная роль';
+  end if;
+
+  if p_user_id = auth.uid() and p_role <> 'admin' then
+    raise exception 'Нельзя снять роль администратора с самого себя';
+  end if;
+
+  update public.profiles
+  set role = p_role,
+      group_id = case when p_role = 'student' then p_group_id else null end,
+      group_name = case when p_role = 'student'
+        then (select name from public.groups where id = p_group_id) else null end
+  where id = p_user_id;
+
+  if not found then
+    raise exception 'Пользователь не найден';
+  end if;
+
+  if p_role <> 'advisor' then
+    update public.groups set advisor_id = null where advisor_id = p_user_id;
+  end if;
+
+  if p_role <> 'teacher' then
+    update public.courses set teacher_id = null where teacher_id = p_user_id;
+  end if;
+end;
+$$;
+
+-- =====================================================================
+-- День 19. Расписание: создание пар с повтором по неделям
+-- =====================================================================
+
+-- 1. Администратор может удалять и менять отдельные пары
+grant update, delete on public.lessons to authenticated;
+
+create policy "admin manages lessons" on public.lessons
+  for all to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- 2. Создать серию пар: первая пара + та же пара каждую неделю, p_weeks раз.
+--    Всё в одной функции = в одной транзакции: либо создаются все пары, либо ни одной.
+create function public.admin_create_lessons(
+  p_course_id bigint,
+  p_first_start timestamptz,
+  p_duration_minutes int,
+  p_weeks int,
+  p_lesson_type text,
+  p_format text,
+  p_room text,
+  p_meet_url text
+)
+returns int
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_start timestamptz;
+  v_end timestamptz;
+  v_room text := nullif(trim(p_room), '');
+  v_url text := nullif(trim(p_meet_url), '');
+  v_busy timestamptz;
+  v_teacher uuid;
+begin
+  if not public.is_admin() then
+    raise exception 'Только администратор может составлять расписание';
+  end if;
+
+  if not exists (select 1 from public.courses where id = p_course_id) then
+    raise exception 'Дисциплина не найдена';
+  end if;
+
+  select teacher_id into v_teacher from public.courses where id = p_course_id;
+
+  if p_weeks is null or p_weeks < 1 or p_weeks > 20 then
+    raise exception 'Количество недель — от 1 до 20';
+  end if;
+
+  if p_duration_minutes is null or p_duration_minutes < 30 or p_duration_minutes > 240 then
+    raise exception 'Длительность пары — от 30 до 240 минут';
+  end if;
+
+  if coalesce(trim(p_lesson_type), '') = '' then
+    raise exception 'Укажите тип занятия';
+  end if;
+
+  if p_format = 'offline' and v_room is null then
+    raise exception 'Для офлайн-пары укажите аудиторию';
+  end if;
+
+  if p_format = 'online' and (v_url is null or v_url not like 'https://%') then
+    raise exception 'Для онлайн-пары укажите ссылку, начинающуюся с https://';
+  end if;
+
+  if p_format not in ('offline', 'online') then
+    raise exception 'Формат — офлайн или онлайн';
+  end if;
+
+  for i in 0 .. p_weeks - 1 loop
+    v_start := p_first_start + make_interval(weeks => i);
+    v_end := v_start + make_interval(mins => p_duration_minutes);
+
+    -- Аудитория не должна быть занята другой парой в это же время
+    if p_format = 'offline' then
+      select l.starts_at into v_busy
+      from public.lessons l
+      where l.room = v_room
+        and l.starts_at < v_end
+        and l.ends_at > v_start
+      limit 1;
+
+      if found then
+        raise exception 'Аудитория % занята %', v_room,
+          to_char(v_busy at time zone interval '+05:00', 'DD.MM в HH24:MI');
+      end if;
+    end if;
+
+    -- Преподаватель не должен вести другую пару в это же время
+    if v_teacher is not null then
+      select l.starts_at into v_busy
+      from public.lessons l
+      join public.courses c on c.id = l.course_id
+      where c.teacher_id = v_teacher
+        and l.starts_at < v_end
+        and l.ends_at > v_start
+      limit 1;
+
+      if found then
+        raise exception 'У преподавателя уже есть пара %',
+          to_char(v_busy at time zone interval '+05:00', 'DD.MM в HH24:MI');
+      end if;
+    end if;
+
+    insert into public.lessons
+      (course_id, starts_at, ends_at, lesson_type, format, room, meet_url)
+    values
+      (p_course_id, v_start, v_end, trim(p_lesson_type), p_format,
+       case when p_format = 'offline' then v_room end,
+       case when p_format = 'online' then v_url end);
+  end loop;
+
+  return p_weeks;
+end;
+$$;
+
+-- =====================================================================
+-- День 20. Доводка прав для четырёх ролей
+-- =====================================================================
+
+-- Преподаватель видит группы, записанные на его дисциплины
+-- (без этого в списках у преподавателя вместо названия группы был бы null)
+create function public.is_group_of_my_courses(p_group_id bigint)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.course_groups cg
+    join public.courses c on c.id = cg.course_id
+    where cg.group_id = p_group_id and c.teacher_id = auth.uid()
+  );
+$$;
+
+create policy "teacher reads groups of own courses" on public.groups
+  for select to authenticated
+  using (public.is_group_of_my_courses(id));
+
+-- =====================================================================
+-- День 21. Эдвайзер: сводка по группе
+-- =====================================================================
+
+-- По каждому студенту группы: посещаемость, средний балл, долги и «в группе риска».
+--
+-- Почему функция, а не обычный запрос из приложения:
+-- эдвайзер НЕ видит напрямую отметки и оценки (их видят только студент и преподаватель).
+-- Функция с security definer читает их в обход RLS, но сначала сама проверяет,
+-- что вызвал куратор этой группы или администратор, и отдаёт только итоговые цифры.
+--
+-- Группа риска: посещаемость ниже 70 % или есть хотя бы одно просроченное задание.
+create function public.get_group_summary(p_group_id bigint)
+returns table (
+  student_id uuid,
+  full_name text,
+  email text,
+  lessons_total bigint,
+  lessons_attended bigint,
+  attendance_pct int,
+  avg_score_pct int,
+  graded_count bigint,
+  overdue_count bigint,
+  at_risk boolean
+)
+language plpgsql stable security definer set search_path = ''
+as $$
+#variable_conflict use_column
+begin
+  if not (public.is_group_advisor(p_group_id) or public.is_admin()) then
+    raise exception 'Это не ваша группа';
+  end if;
+
+  return query
+  with st as (
+    -- студенты группы
+    select p.id, p.full_name, p.email
+    from public.profiles p
+    where p.group_id = p_group_id and p.role = 'student'
+  ),
+  att as (
+    -- прошедшие пары всех дисциплин студента и сколько из них он посетил
+    select st.id,
+           count(l.id) as total,
+           count(a.lesson_id) as attended
+    from st
+    join public.course_members m on m.student_id = st.id
+    join public.lessons l on l.course_id = m.course_id and l.starts_at <= now()
+    left join public.attendance a on a.lesson_id = l.id and a.student_id = st.id
+    group by st.id
+  ),
+  gr as (
+    -- средний балл в процентах от максимума (с учётом штрафа за опоздание)
+    select s.student_id as id,
+           round(avg(s.final_score * 100.0 / a.max_score))::int as avg_pct,
+           count(*) as graded
+    from public.submissions s
+    join public.assignments a on a.id = s.assignment_id
+    where s.final_score is not null
+      and s.student_id in (select st.id from st)
+    group by s.student_id
+  ),
+  od as (
+    -- долги: срок прошёл, а работа не сдана
+    select st.id, count(a.id) as overdue
+    from st
+    join public.course_members m on m.student_id = st.id
+    join public.assignments a on a.course_id = m.course_id
+      and a.available_from <= now() and a.due_at < now()
+    where not exists (
+      select 1 from public.submissions s
+      where s.assignment_id = a.id and s.student_id = st.id
+    )
+    group by st.id
+  )
+  select st.id,
+         st.full_name,
+         st.email,
+         coalesce(att.total, 0),
+         coalesce(att.attended, 0),
+         round(att.attended * 100.0 / nullif(att.total, 0))::int,
+         gr.avg_pct,
+         coalesce(gr.graded, 0),
+         coalesce(od.overdue, 0),
+         coalesce(att.attended * 100.0 / nullif(att.total, 0) < 70, false)
+           or coalesce(od.overdue, 0) > 0
+  from st
+  left join att on att.id = st.id
+  left join gr on gr.id = st.id
+  left join od on od.id = st.id
+  order by st.full_name;
+end;
+$$;
+
+-- =====================================================================
+-- День 22. Эдвайзер: карточка студента
+-- =====================================================================
+
+-- Может ли текущий пользователь смотреть карточку студента:
+-- администратор — любого, эдвайзер — только студента своей группы
+create function public.can_view_student(p_student_id uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select public.is_admin() or exists (
+    select 1 from public.profiles p
+    where p.id = p_student_id
+      and p.role = 'student'
+      and public.is_group_advisor(p.group_id)
+  );
+$$;
+
+-- Дисциплины студента: преподаватель, посещаемость, средний балл, долги
+create function public.get_student_courses(p_student_id uuid)
+returns table (
+  course_id bigint,
+  course_title text,
+  teacher_name text,
+  lessons_total bigint,
+  lessons_attended bigint,
+  attendance_pct int,
+  avg_score_pct int,
+  overdue_count bigint
+)
+language plpgsql stable security definer set search_path = ''
+as $$
+#variable_conflict use_column
+begin
+  if not public.can_view_student(p_student_id) then
+    raise exception 'Это не студент вашей группы';
+  end if;
+
+  return query
+  select c.id,
+         c.title,
+         t.full_name,
+         att.total,
+         att.attended,
+         round(att.attended * 100.0 / nullif(att.total, 0))::int,
+         gr.avg_pct,
+         od.overdue
+  from public.course_members m
+  join public.courses c on c.id = m.course_id
+  left join public.profiles t on t.id = c.teacher_id
+  cross join lateral (
+    select count(l.id) as total, count(a.lesson_id) as attended
+    from public.lessons l
+    left join public.attendance a on a.lesson_id = l.id and a.student_id = p_student_id
+    where l.course_id = c.id and l.starts_at <= now()
+  ) att
+  cross join lateral (
+    select round(avg(s.final_score * 100.0 / a.max_score))::int as avg_pct
+    from public.submissions s
+    join public.assignments a on a.id = s.assignment_id
+    where a.course_id = c.id and s.student_id = p_student_id and s.final_score is not null
+  ) gr
+  cross join lateral (
+    select count(*) as overdue
+    from public.assignments a
+    where a.course_id = c.id
+      and a.available_from <= now() and a.due_at < now()
+      and not exists (
+        select 1 from public.submissions s
+        where s.assignment_id = a.id and s.student_id = p_student_id
+      )
+  ) od
+  where m.student_id = p_student_id
+  order by c.title;
+end;
+$$;
+
+-- Задания студента: долги (не сдано, срок прошёл) и оценённые работы.
+-- Что из них что — понятно по полям: submitted_at null → долг, final_score → оценка.
+create function public.get_student_assignments(p_student_id uuid)
+returns table (
+  assignment_id bigint,
+  title text,
+  course_title text,
+  due_at timestamptz,
+  submitted_at timestamptz,
+  final_score int,
+  max_score int
+)
+language plpgsql stable security definer set search_path = ''
+as $$
+#variable_conflict use_column
+begin
+  if not public.can_view_student(p_student_id) then
+    raise exception 'Это не студент вашей группы';
+  end if;
+
+  return query
+  select a.id, a.title, c.title, a.due_at, s.submitted_at, s.final_score, a.max_score
+  from public.course_members m
+  join public.courses c on c.id = m.course_id
+  join public.assignments a on a.course_id = c.id and a.available_from <= now()
+  left join public.submissions s
+    on s.assignment_id = a.id and s.student_id = p_student_id
+  where m.student_id = p_student_id
+    and (
+      (s.submitted_at is null and a.due_at < now())  -- долг
+      or s.final_score is not null                   -- оценка
+    )
+  order by a.due_at desc;
+end;
+$$;

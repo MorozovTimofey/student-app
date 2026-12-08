@@ -35,13 +35,11 @@ update profiles set full_name = 'Касымова Алия', group_name = 'ИС2
 -- Преподаватель ведёт все три дисциплины
 update courses set teacher_id = (select id from auth.users where email = 'teacher@test.kz');
 
--- Студент 1 записан на все три дисциплины, студент 2 — только на первые две
-insert into course_members (course_id, student_id)
-  select c.id, u.id from courses c, auth.users u
-  where u.email = 'student1@test.kz';
-insert into course_members (course_id, student_id)
-  select c.id, u.id from courses c, auth.users u
-  where u.email = 'student2@test.kz' and c.id in (1, 2);
+-- Группа ИС242(3) записана на все три дисциплины.
+-- Триггер course_groups_added сам запишет всех студентов группы в course_members
+insert into course_groups (course_id, group_id)
+  select c.id, g.id from courses c, groups g
+  where g.name = 'ИС242(3)';
 
   insert into public.assignments (course_id, title, description, due_at)
 select id, 'ER-диаграмма базы данных',
