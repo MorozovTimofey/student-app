@@ -143,3 +143,56 @@ export type StudentRow = {
   group_id: number | null;
   groups: { name: string } | null;
 };
+
+// Дисциплина в списке администратора
+export type CourseRow = {
+  id: number;
+  title: string;
+  teacher_id: string | null;
+  teacher: { full_name: string } | null;
+  course_groups: { group_id: number; groups: { name: string } | null }[];
+  students: { count: number }[];
+};
+
+// Человек в выборе (преподаватель, куратор)
+export type Person = {
+  id: string;
+  full_name: string;
+};
+
+// Строка сводки эдвайзера по группе
+export type GroupSummaryRow = {
+  student_id: string;
+  full_name: string;
+  email: string | null;
+  lessons_total: number;
+  lessons_attended: number;
+  attendance_pct: number | null;
+  avg_score_pct: number | null;
+  graded_count: number;
+  overdue_count: number;
+  at_risk: boolean;
+};
+
+// Дисциплина в карточке студента
+export type StudentCourseStat = {
+  course_id: number;
+  course_title: string;
+  teacher_name: string | null;
+  lessons_total: number;
+  lessons_attended: number;
+  attendance_pct: number | null;
+  avg_score_pct: number | null;
+  overdue_count: number;
+};
+
+// Долг или оценка в карточке студента
+export type StudentAssignmentRow = {
+  assignment_id: number;
+  title: string;
+  course_title: string;
+  due_at: string;
+  submitted_at: string | null;
+  final_score: number | null;
+  max_score: number;
+};

@@ -29,6 +29,15 @@ export default function AdminLayout() {
         }}
       />
       <Tabs.Screen
+        name="courses"
+        options={{
+          title: "Дисциплины",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="book-outline" color={color as string} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: "Профиль",
