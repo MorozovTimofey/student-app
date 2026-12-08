@@ -17,6 +17,7 @@ export type Lesson = {
 export type Role = "student" | "teacher" | "advisor" | "admin";
 
 export type Profile = {
+  avatar_path: string | null;
   id: string;
   full_name: string;
   role: Role;
@@ -195,4 +196,57 @@ export type StudentAssignmentRow = {
   submitted_at: string | null;
   final_score: number | null;
   max_score: number;
+};
+
+// Объявление в ленте
+export type Announcement = {
+  id: number;
+  scope: "all" | "group" | "course";
+  title: string;
+  body: string;
+  created_at: string;
+  author_id: string;
+  author_name: string;
+  target_name: string;
+};
+
+// Диалог в списке чатов
+export type ConversationRow = {
+  id: number;
+  kind: "direct" | "group" | "course";
+  title: string;
+  subtitle: string;
+  last_body: string | null;
+  last_at: string | null;
+  last_author_name: string | null;
+  last_is_mine: boolean | null;
+  unread: number;
+};
+
+// Участник диалога
+export type ChatMember = {
+  user_id: string;
+  full_name: string;
+  role: Role;
+  avatar_path: string | null;
+  last_read_at: string;
+};
+
+// Сообщение
+export type Message = {
+  id: number;
+  conversation_id: number;
+  author_id: string;
+  body: string;
+  file_path: string | null;
+  file_name: string | null;
+  created_at: string;
+};
+
+// Кому можно написать
+export type ChatContact = {
+  user_id: string;
+  full_name: string;
+  role: Role;
+  note: string | null;
 };
