@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "@/components/Icon";
 import { Pressable, Text } from "react-native";
 
 type FileRowProps = {
@@ -12,15 +12,15 @@ export function FileRow({ name, onPress, onRemove }: FileRowProps) {
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      className="flex-row items-center bg-white border border-line rounded-2xl px-4 py-3 gap-3"
+      className="flex-row items-center bg-card border border-line rounded-2xl px-4 py-3 gap-3"
     >
-      <Ionicons name="document-outline" size={20} color="#4B3BF0" />
+      <Icon name="document-outline" size={20} className="text-primary" />
       <Text className="text-ink font-semibold flex-1" numberOfLines={1}>
         {name}
       </Text>
       {onRemove ? (
         <Pressable onPress={onRemove} hitSlop={8}>
-          <Ionicons name="close" size={18} color="#5E5B72" />
+          <Icon name="close" size={18} className="text-muted" />
         </Pressable>
       ) : null}
     </Pressable>

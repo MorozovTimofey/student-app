@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "@/components/Icon";
 import { router } from "expo-router";
 import { Pressable } from "react-native";
 
@@ -7,9 +7,9 @@ export function BackButton() {
   return (
     <Pressable
       onPress={() => router.back()}
-      className="w-11 h-11 rounded-2xl bg-white items-center justify-center self-start"
+      className="w-11 h-11 rounded-2xl bg-card items-center justify-center self-start"
     >
-      <Ionicons name="chevron-back" size={22} color="#15132B" />
+      <Icon name="chevron-back" size={22} className="text-ink" />
     </Pressable>
   );
 }

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { FileRow } from "@/components/FileRow";
@@ -12,7 +13,6 @@ import {
 import { getErrorMessage } from "@/lib/errors";
 import { formatDue, getLateDays } from "@/lib/format";
 import { AssignmentWithCourse, SubmissionRow } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -96,9 +96,9 @@ export default function GradeScreen() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-white items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card items-center justify-center self-start"
       >
-        <Ionicons name="chevron-back" size={22} color="#15132B" />
+        <Icon name="chevron-back" size={22} className="text-ink" />
       </Pressable>
 
       <View className="gap-1">

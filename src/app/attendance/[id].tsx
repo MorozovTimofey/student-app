@@ -8,12 +8,14 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Easing, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
+import { useTheme } from "@/lib/theme";
 
 const CODE_LIFETIME = 30; // секунд между сменами кода
 
 export default function AttendanceScreen() {
   const { id, format } = useLocalSearchParams<{ id: string; format: string }>();
   const sessionId = Number(id);
+  const { colors } = useTheme();
 
   const [session, setSession] = useState<AttendanceSession | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(CODE_LIFETIME);
@@ -86,7 +88,7 @@ export default function AttendanceScreen() {
       <Text className="text-muted">Покажите код студентам</Text>
 
       <Card className="items-center py-8 gap-4">
-        <QRCode value={`student-app:${session.code}`} size={240} />
+        <QRCode value={`student-app:${session.code}`} size={240} quietZone={12} />
 
         {format === "online" ? (
           <View className="items-center gap-1">
@@ -107,7 +109,7 @@ export default function AttendanceScreen() {
             width,
             height: 8,
             borderRadius: 999,
-            backgroundColor: "#4B3BF0",
+            backgroundColor: colors.primary,
           }}
         />
       </View>

@@ -1,5 +1,5 @@
+import { Icon } from "@/components/Icon";
 import { DatePicker } from "@/components/DatePicker";
-import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 
 type DateFieldProps = {
@@ -31,11 +31,11 @@ export function DateField({
 
       <Pressable
         onPress={onToggle}
-        className={`flex-row items-center bg-white rounded-2xl px-4 py-4 gap-3 ${
+        className={`flex-row items-center bg-card rounded-2xl px-4 py-4 gap-3 ${
           open ? "border border-primary" : ""
         }`}
       >
-        <Ionicons name="calendar-outline" size={20} color="#4B3BF0" />
+        <Icon name="calendar-outline" size={20} className="text-primary" />
         <Text
           className={`flex-1 ${valueText ? "text-ink font-semibold" : "text-muted"}`}
         >
@@ -43,13 +43,13 @@ export function DateField({
         </Text>
         {onClear && value ? (
           <Pressable onPress={onClear} hitSlop={8}>
-            <Ionicons name="close" size={18} color="#5E5B72" />
+            <Icon name="close" size={18} className="text-muted" />
           </Pressable>
         ) : null}
-        <Ionicons
+        <Icon
           name={open ? "chevron-up" : "chevron-down"}
           size={18}
-          color="#5E5B72"
+          className="text-muted"
         />
       </Pressable>
 

@@ -23,7 +23,7 @@ export default function AdvisorRisk() {
   const load = useCallback(() => {
     if (!profile) return;
     setError("");
-    getMyGroups(profile.id)
+    return getMyGroups(profile.id)
       .then((groups) =>
         // Сводки всех групп параллельно, к каждой строке — название группы
         Promise.all(
@@ -45,7 +45,7 @@ export default function AdvisorRisk() {
   );
 
   return (
-    <Screen>
+    <Screen onRefresh={load}>
       <Text className="text-ink text-3xl font-extrabold">Внимание</Text>
       <Text className="text-muted -mt-2">
         Посещаемость ниже {ATTENDANCE_THRESHOLD}% или просроченные задания

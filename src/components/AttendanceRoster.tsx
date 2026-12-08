@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Card } from "@/components/Card";
 import { Pill } from "@/components/Pill";
 import {
@@ -9,7 +10,6 @@ import { getErrorMessage } from "@/lib/errors";
 import { formatTime } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { RosterRow } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -108,7 +108,7 @@ export function AttendanceRoster({ lessonId }: AttendanceRosterProps) {
                   onPress={() => handleUnmark(row.student_id)}
                   className="w-6 h-6 rounded-full bg-bg items-center justify-center"
                 >
-                  <Ionicons name="close" size={14} color="#5E5B72" />
+                  <Icon name="close" size={14} className="text-muted" />
                 </Pressable>
               </View>
             ) : (

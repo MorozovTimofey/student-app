@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Card } from "@/components/Card";
 import { FileRow } from "@/components/FileRow";
 import { Pill } from "@/components/Pill";
@@ -5,7 +6,6 @@ import { openFile } from "@/lib/api/files";
 import { getAssignmentSubmissions } from "@/lib/api/submissions";
 import { getLateDays } from "@/lib/format";
 import { SubmissionRow } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -95,7 +95,7 @@ export function SubmissionsList({
                 </Text>
                 <Pill label={status.label} tone={status.tone} />
                 {row.submitted_at ? (
-                  <Ionicons name="chevron-forward" size={18} color="#5E5B72" />
+                  <Icon name="chevron-forward" size={18} className="text-muted" />
                 ) : null}
               </View>
 

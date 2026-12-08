@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { AdvisorPicker } from "@/components/AdvisorPicker";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
@@ -13,7 +14,6 @@ import {
 import { getErrorMessage } from "@/lib/errors";
 import { plural } from "@/lib/format";
 import { GroupRow, StudentRow } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
@@ -113,9 +113,9 @@ export default function GroupScreen() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-white items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card items-center justify-center self-start"
       >
-        <Ionicons name="chevron-back" size={22} color="#15132B" />
+        <Icon name="chevron-back" size={22} className="text-ink" />
       </Pressable>
 
       <Text className="text-ink text-3xl font-extrabold">{group.name}</Text>
@@ -127,7 +127,7 @@ export default function GroupScreen() {
           value={name}
           onChangeText={setName}
           autoCapitalize="characters"
-          className="bg-white rounded-2xl px-4 py-4 text-ink"
+          className="bg-card rounded-2xl px-4 py-4 text-ink"
         />
       </View>
 
@@ -176,7 +176,7 @@ export default function GroupScreen() {
                 hitSlop={8}
                 className="w-8 h-8 rounded-full bg-bg items-center justify-center"
               >
-                <Ionicons name="close" size={16} color="#5E5B72" />
+                <Icon name="close" size={16} className="text-muted" />
               </Pressable>
             </View>
           ))}
@@ -189,12 +189,12 @@ export default function GroupScreen() {
           <View className="flex-row items-center justify-between">
             <Text className="text-ink font-bold">Добавить студентов</Text>
             <Pressable onPress={() => setAdding(false)} hitSlop={8}>
-              <Ionicons name="close" size={20} color="#5E5B72" />
+              <Icon name="close" size={20} className="text-muted" />
             </Pressable>
           </View>
 
           <View className="flex-row items-center bg-bg rounded-2xl px-4 gap-3">
-            <Ionicons name="search-outline" size={18} color="#5E5B72" />
+            <Icon name="search-outline" size={18} className="text-muted" />
             <TextInput
               value={search}
               onChangeText={setSearch}

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { DateField } from "@/components/DateField";
@@ -18,7 +19,6 @@ import { useAuth } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/errors";
 import { addDays, formatDue, isSameDay } from "@/lib/format";
 import { Course } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
@@ -133,9 +133,9 @@ export default function NewAssignmentScreen() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-white items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card items-center justify-center self-start"
       >
-        <Ionicons name="chevron-back" size={22} color="#15132B" />
+        <Icon name="chevron-back" size={22} className="text-ink" />
       </Pressable>
 
       <Text className="text-ink text-3xl font-extrabold">Новое задание</Text>
@@ -161,7 +161,7 @@ export default function NewAssignmentScreen() {
           onChangeText={setTitle}
           placeholder="Например: ER-диаграмма"
           placeholderTextColor="#8C899E"
-          className="bg-white rounded-2xl px-4 py-4 text-ink"
+          className="bg-card rounded-2xl px-4 py-4 text-ink"
         />
       </View>
 
@@ -174,7 +174,7 @@ export default function NewAssignmentScreen() {
           placeholderTextColor="#8C899E"
           multiline
           textAlignVertical="top"
-          className="bg-white rounded-2xl px-4 py-4 text-ink min-h-[120px]"
+          className="bg-card rounded-2xl px-4 py-4 text-ink min-h-[120px]"
         />
       </View>
 

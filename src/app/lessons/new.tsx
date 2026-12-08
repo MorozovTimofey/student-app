@@ -141,7 +141,7 @@ export default function NewLessonsScreen() {
             onChangeText={setRoom}
             placeholder="Например: ауд. 210"
             placeholderTextColor="#8C899E"
-            className="bg-white rounded-2xl px-4 py-4 text-ink"
+            className="bg-card rounded-2xl px-4 py-4 text-ink"
           />
         </View>
       ) : (
@@ -154,7 +154,7 @@ export default function NewLessonsScreen() {
             placeholderTextColor="#8C899E"
             autoCapitalize="none"
             keyboardType="url"
-            className="bg-white rounded-2xl px-4 py-4 text-ink"
+            className="bg-card rounded-2xl px-4 py-4 text-ink"
           />
         </View>
       )}

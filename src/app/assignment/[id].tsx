@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Card } from "@/components/Card";
 import { FileRow } from "@/components/FileRow";
 import { Pill } from "@/components/Pill";
@@ -9,7 +10,6 @@ import { openFile } from "@/lib/api/files";
 import { useAuth } from "@/lib/auth";
 import { formatDue, getDueStatus } from "@/lib/format";
 import { AssignmentWithCourse } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
@@ -41,9 +41,9 @@ export default function AssignmentScreen() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-white items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card items-center justify-center self-start"
       >
-        <Ionicons name="chevron-back" size={22} color="#15132B" />
+        <Icon name="chevron-back" size={22} className="text-ink" />
       </Pressable>
 
       <Pill label={status.label} tone={status.tone} />

@@ -1,8 +1,8 @@
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { markAttendance } from "@/lib/api/attendance";
 import { getErrorMessage } from "@/lib/errors";
-import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
@@ -82,9 +82,9 @@ export default function ScanScreen() {
       {/* Кнопка закрыть — поверх камеры */}
       <Pressable
         onPress={() => router.back()}
-        className="absolute top-14 left-5 w-11 h-11 rounded-2xl bg-white items-center justify-center"
+        className="absolute top-14 left-5 w-11 h-11 rounded-2xl bg-card items-center justify-center"
       >
-        <Ionicons name="close" size={22} color="#15132B" />
+        <Icon name="close" size={22} className="text-ink" />
       </Pressable>
 
       {/* Панель снизу — поверх камеры */}

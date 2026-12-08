@@ -1,5 +1,5 @@
+import { Icon } from "@/components/Icon";
 import { isSameDay } from "@/lib/format";
-import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -52,13 +52,13 @@ export function DatePicker({ value, onChange, minDate }: DatePickerProps) {
   const today = new Date();
 
   return (
-    <View className="bg-white rounded-2xl p-4 gap-3">
+    <View className="bg-card rounded-2xl p-4 gap-3">
       <View className="flex-row items-center justify-between">
         <Pressable
           onPress={() => setMonth(new Date(year, monthIndex - 1, 1))}
           className="w-9 h-9 rounded-xl bg-bg items-center justify-center"
         >
-          <Ionicons name="chevron-back" size={18} color="#15132B" />
+          <Icon name="chevron-back" size={18} className="text-ink" />
         </Pressable>
         <Text className="text-ink font-bold">
           {MONTH_NAMES[monthIndex]} {year}
@@ -67,7 +67,7 @@ export function DatePicker({ value, onChange, minDate }: DatePickerProps) {
           onPress={() => setMonth(new Date(year, monthIndex + 1, 1))}
           className="w-9 h-9 rounded-xl bg-bg items-center justify-center"
         >
-          <Ionicons name="chevron-forward" size={18} color="#15132B" />
+          <Icon name="chevron-forward" size={18} className="text-ink" />
         </Pressable>
       </View>
 

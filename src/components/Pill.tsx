@@ -18,7 +18,7 @@ const boxStyles: Record<Tone, string> = {
 
 const textStyles: Record<Tone, string> = {
   primary: "text-primary-dark",
-  accent: "text-ink",
+  accent: "text-on-accent",
   success: "text-green-800",
   warning: "text-orange-800",
   danger: "text-red-700",

@@ -20,7 +20,7 @@ export function AssignmentsScreen({ canCreate }: AssignmentsScreenProps) {
 
   const load = useCallback(() => {
     setError("");
-    getAssignments()
+    return getAssignments()
       .then(setAssignments)
       .catch((e) => setError(getErrorMessage(e)));
   }, []);
@@ -36,7 +36,7 @@ export function AssignmentsScreen({ canCreate }: AssignmentsScreenProps) {
   const past = assignments.filter((a) => new Date(a.due_at).getTime() < now);
 
   return (
-    <Screen>
+    <Screen onRefresh={load}>
       <Text className="text-ink text-3xl font-extrabold">Задания</Text>
       {canCreate ? (
         <Button

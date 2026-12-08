@@ -1,3 +1,5 @@
+import { HomeHeader } from "@/components/HomeHeader";
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
@@ -9,7 +11,6 @@ import { getUsers } from "@/lib/api/admin";
 import { getErrorMessage } from "@/lib/errors";
 import { ROLE_NAMES, ROLE_TONES, ROLES } from "@/lib/roles";
 import { Role, UserRow } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
@@ -22,7 +23,7 @@ export default function AdminUsers() {
 
   const load = useCallback(() => {
     setError("");
-    getUsers()
+    return getUsers()
       .then(setUsers)
       .catch((e) => setError(getErrorMessage(e)));
   }, []);
@@ -46,16 +47,24 @@ export default function AdminUsers() {
   });
 
   return (
-    <Screen>
-      <Text className="text-ink text-3xl font-extrabold">Пользователи</Text>
+    <Screen onRefresh={load}>
+      <HomeHeader title="Пользователи" />
 
-      <Button
-        title="Добавить пользователя"
-        onPress={() => router.push("/users/new")}
-      />
+      <View className="flex-row gap-3">
+        <View className="flex-1">
+          <Button title="Добавить" onPress={() => router.push("/users/new")} />
+        </View>
+        <View className="flex-1">
+          <Button
+            title="Импорт CSV"
+            variant="secondary"
+            onPress={() => router.push("/users/import")}
+          />
+        </View>
+      </View>
 
-      <View className="flex-row items-center bg-white rounded-2xl px-4 gap-3">
-        <Ionicons name="search-outline" size={20} color="#5E5B72" />
+      <View className="flex-row items-center bg-card rounded-2xl px-4 gap-3">
+        <Icon name="search-outline" size={20} className="text-muted" />
         <TextInput
           value={search}
           onChangeText={setSearch}
@@ -108,7 +117,7 @@ export default function AdminUsers() {
                 </Text>
               </View>
               <Pill label={ROLE_NAMES[user.role]} tone={ROLE_TONES[user.role]} />
-              <Ionicons name="chevron-forward" size={18} color="#5E5B72" />
+              <Icon name="chevron-forward" size={18} className="text-muted" />
             </Pressable>
           ))}
         </Card>

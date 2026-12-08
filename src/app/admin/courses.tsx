@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
@@ -7,7 +8,6 @@ import { Screen } from "@/components/Screen";
 import { getCourseList } from "@/lib/api/adminCourses";
 import { getErrorMessage } from "@/lib/errors";
 import { CourseRow } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -18,7 +18,7 @@ export default function AdminCourses() {
 
   const load = useCallback(() => {
     setError("");
-    getCourseList()
+    return getCourseList()
       .then(setCourses)
       .catch((e) => setError(getErrorMessage(e)));
   }, []);
@@ -30,7 +30,7 @@ export default function AdminCourses() {
   );
 
   return (
-    <Screen>
+    <Screen onRefresh={load}>
       <Text className="text-ink text-3xl font-extrabold">Дисциплины</Text>
 
       <Button title="Новая дисциплина" onPress={() => router.push("/courses/new")} />
@@ -73,7 +73,7 @@ export default function AdminCourses() {
                   label={groupNames || "Нет групп"}
                   tone={groupNames ? "primary" : "warning"}
                 />
-                <Ionicons name="chevron-forward" size={18} color="#5E5B72" />
+                <Icon name="chevron-forward" size={18} className="text-muted" />
               </Pressable>
             );
           })}

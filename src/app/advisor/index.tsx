@@ -1,3 +1,6 @@
+import { SkeletonList } from "@/components/Skeleton";
+import { AnnouncementsFeed } from "@/components/AnnouncementsFeed";
+import { HomeHeader } from "@/components/HomeHeader";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
@@ -13,11 +16,10 @@ import { ATTENDANCE_THRESHOLD, average } from "@/lib/risk";
 import { Group, GroupSummaryRow } from "@/types";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 export default function AdvisorHome() {
   const { profile } = useAuth();
-  const firstName = profile?.full_name.split(" ")[1] ?? "";
 
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [groupId, setGroupId] = useState<number | null>(null);
@@ -43,8 +45,7 @@ export default function AdvisorHome() {
   // 2. Сводка по выбранной группе
   const loadSummary = useCallback(() => {
     if (groupId === null) return;
-    setRows(null);
-    getGroupSummary(groupId)
+    return getGroupSummary(groupId)
       .then(setRows)
       .catch((e) => setError(getErrorMessage(e)));
   }, [groupId]);
@@ -80,7 +81,7 @@ export default function AdvisorHome() {
         />
       );
     }
-    if (groups === null) return <ActivityIndicator />;
+    if (groups === null) return <SkeletonList />;
     if (groups.length === 0) {
       return (
         <EmptyState
@@ -89,7 +90,7 @@ export default function AdvisorHome() {
         />
       );
     }
-    if (rows === null) return <ActivityIndicator />;
+    if (rows === null) return <SkeletonList />;
     if (rows.length === 0) {
       return <EmptyState title="В группе пока нет студентов" />;
     }
@@ -128,11 +129,8 @@ export default function AdvisorHome() {
   }
 
   return (
-    <Screen>
-      <Text className="text-muted">Привет, {firstName}</Text>
-      <Text className="text-ink text-3xl font-extrabold -mt-3">
-        {groupName ? `Группа ${groupName}` : "Моя группа"}
-      </Text>
+    <Screen onRefresh={loadSummary}>
+      <HomeHeader title={groupName ? `Группа ${groupName}` : "Моя группа"} />
 
       {/* Переключатель групп — только если групп несколько */}
       {groups && groups.length > 1 ? (
@@ -142,13 +140,18 @@ export default function AdvisorHome() {
               key={group.id}
               label={group.name}
               selected={group.id === groupId}
-              onPress={() => setGroupId(group.id)}
+              onPress={() => {
+                setRows(null);
+                setGroupId(group.id);
+              }}
             />
           ))}
         </View>
       ) : null}
 
       {renderBody()}
+
+      <AnnouncementsFeed />
     </Screen>
   );
 }

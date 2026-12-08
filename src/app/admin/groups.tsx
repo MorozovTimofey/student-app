@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
@@ -8,7 +9,6 @@ import { getGroupList } from "@/lib/api/groups";
 import { getErrorMessage } from "@/lib/errors";
 import { plural } from "@/lib/format";
 import { GroupRow } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -19,7 +19,7 @@ export default function AdminGroups() {
 
   const load = useCallback(() => {
     setError("");
-    getGroupList()
+    return getGroupList()
       .then(setGroups)
       .catch((e) => setError(getErrorMessage(e)));
   }, []);
@@ -31,7 +31,7 @@ export default function AdminGroups() {
   );
 
   return (
-    <Screen>
+    <Screen onRefresh={load}>
       <Text className="text-ink text-3xl font-extrabold">Группы</Text>
 
       <Button title="Новая группа" onPress={() => router.push("/groups/new")} />
@@ -71,7 +71,7 @@ export default function AdminGroups() {
                   label={`${count} ${plural(count, ["студент", "студента", "студентов"])}`}
                   tone="primary"
                 />
-                <Ionicons name="chevron-forward" size={18} color="#5E5B72" />
+                <Icon name="chevron-forward" size={18} className="text-muted" />
               </Pressable>
             );
           })}

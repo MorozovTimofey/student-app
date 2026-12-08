@@ -1,5 +1,5 @@
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
-import { Ionicons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 
 type ErrorStateProps = {
@@ -10,7 +10,7 @@ type ErrorStateProps = {
 export function ErrorState({ text, onRetry }: ErrorStateProps) {
   return (
     <View className="items-center py-16 gap-3">
-      <Ionicons name="cloud-offline-outline" size={40} color="#5E5B72" />
+      <Icon name="cloud-offline-outline" size={40} className="text-muted" />
       <Text className="text-ink text-lg font-bold">Не удалось загрузить</Text>
       <Text className="text-muted text-center">{text}</Text>
       <Button

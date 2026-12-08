@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
@@ -9,7 +10,6 @@ import { useAuth } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/errors";
 import { formatShortDate } from "@/lib/format";
 import { Course, JournalRow } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { File, Paths } from "expo-file-system";
 import { useFocusEffect } from "expo-router"; // НОВОЕ
 import * as Sharing from "expo-sharing";
@@ -184,10 +184,10 @@ export default function TeacherJournal() {
                     {lessons.map(([lessonId]) => (
                       <View key={lessonId} className="w-14 items-center">
                         {marked.has(`${studentId}:${lessonId}`) ? (
-                          <Ionicons
+                          <Icon
                             name="checkmark-circle"
                             size={20}
-                            color="#16A34A"
+                            className="text-green-600"
                           />
                         ) : (
                           <Text className="text-muted">—</Text>

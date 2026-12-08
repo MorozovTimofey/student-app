@@ -1,8 +1,8 @@
+import { Icon } from "@/components/Icon";
 import { Pill } from "@/components/Pill";
 import { ProgressBar } from "@/components/ProgressBar";
 import { ATTENDANCE_THRESHOLD, getRiskReasons } from "@/lib/risk";
 import { GroupSummaryRow } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
@@ -33,7 +33,7 @@ export function StudentSummaryRow({ row, first, subtitle }: StudentSummaryRowPro
           {subtitle ? <Text className="text-muted text-xs">{subtitle}</Text> : null}
         </View>
         {row.at_risk ? <Pill label="Риск" tone="danger" /> : null}
-        <Ionicons name="chevron-forward" size={18} color="#5E5B72" />
+        <Icon name="chevron-forward" size={18} className="text-muted" />
       </View>
 
       <View className="flex-row items-center gap-3">

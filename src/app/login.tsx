@@ -44,7 +44,7 @@ export default function Login() {
           autoCapitalize="none"
           keyboardType="email-address"
           placeholderTextColor="#8C899E"
-          className="bg-white rounded-2xl px-4 py-4 border border-line text-ink"
+          className="bg-card rounded-2xl px-4 py-4 border border-line text-ink"
         />
       </View>
 
@@ -57,7 +57,7 @@ export default function Login() {
           autoCapitalize="none"
           secureTextEntry
           placeholderTextColor="#8C899E"
-          className="bg-white rounded-2xl px-4 py-4 border border-line text-ink"
+          className="bg-card rounded-2xl px-4 py-4 border border-line text-ink"
         />
       </View>
 

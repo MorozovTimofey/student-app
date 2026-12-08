@@ -17,7 +17,7 @@ export default function StudentGrades() {
 
   const load = useCallback(() => {
     setError("");
-    Promise.all([getMyAttendanceStats(), getMyGrades()])
+    return Promise.all([getMyAttendanceStats(), getMyGrades()])
       .then(([loadedStats, loadedGrades]) => {
         setStats(loadedStats);
         setGrades(loadedGrades);
@@ -32,7 +32,7 @@ export default function StudentGrades() {
   );
 
   return (
-    <Screen>
+    <Screen onRefresh={load}>
       <Text className="text-ink text-3xl font-extrabold">Оценки</Text>
 
       {error ? (

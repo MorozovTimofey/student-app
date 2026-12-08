@@ -1,9 +1,10 @@
+import { AnnouncementsFeed } from "@/components/AnnouncementsFeed";
+import { HomeHeader } from "@/components/HomeHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { LessonCard } from "@/components/LessonCard";
 import { Screen } from "@/components/Screen";
 import { getUpcomingLessons } from "@/lib/api/lessons";
-import { useAuth } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/errors";
 import { LessonWithCourse } from "@/types";
 import { useFocusEffect } from "expo-router";
@@ -14,12 +15,9 @@ export default function StudentHome() {
   const [lessons, setLessons] = useState<LessonWithCourse[]>([]);
   const [error, setError] = useState("");
 
-  const { profile } = useAuth();
-  const firstName = profile?.full_name.split(" ")[1] ?? "";
-
   const load = useCallback(() => {
     setError("");
-    getUpcomingLessons()
+    return getUpcomingLessons()
       .then(setLessons)
       .catch((e) => setError(getErrorMessage(e)));
   }, []);
@@ -31,10 +29,9 @@ export default function StudentHome() {
   );
 
   return (
-    <Screen>
-      <Text className="text-ink text-2xl font-extrabold">
-        Привет, {firstName}
-      </Text>
+    <Screen onRefresh={load}>
+      <HomeHeader title="Главная" />
+      <AnnouncementsFeed />
       <Text className="text-ink text-lg font-extrabold">Ближайшие пары</Text>
 
       {error ? (

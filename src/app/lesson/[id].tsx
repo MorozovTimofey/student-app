@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Pill } from "@/components/Pill";
@@ -7,7 +8,6 @@ import { getLesson } from "@/lib/api/lessons";
 import { useAuth } from "@/lib/auth";
 import { formatDayMonth, formatTime } from "@/lib/format";
 import { LessonWithCourse } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -71,9 +71,9 @@ export default function LessonScreen() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-white items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card items-center justify-center self-start"
       >
-        <Ionicons name="chevron-back" size={22} color="#15132B" />
+        <Icon name="chevron-back" size={22} className="text-ink" />
       </Pressable>
       <Pill
         label={isOnline ? "Онлайн" : "Офлайн"}
@@ -133,7 +133,7 @@ export default function LessonScreen() {
                 onPress={() => router.push("/attendance/code")}
                 className="flex-1 flex-row bg-primary rounded-2xl py-4 items-center justify-center gap-2"
               >
-                <Ionicons name="keypad-outline" size={20} color="#FFFFFF" />
+                <Icon name="keypad-outline" size={20} className="text-white" />
                 <Text className="text-white font-bold" numberOfLines={1}>
                   Ввести код
                 </Text>
@@ -141,9 +141,9 @@ export default function LessonScreen() {
 
               <Pressable
                 onPress={() => router.push("/attendance/scan")}
-                className="flex-1 flex-row bg-white rounded-2xl py-4 items-center justify-center gap-2"
+                className="flex-1 flex-row bg-card rounded-2xl py-4 items-center justify-center gap-2"
               >
-                <Ionicons name="qr-code-outline" size={20} color="#4B3BF0" />
+                <Icon name="qr-code-outline" size={20} className="text-primary" />
                 <Text className="text-ink font-bold" numberOfLines={1}>
                   Сканировать
                 </Text>

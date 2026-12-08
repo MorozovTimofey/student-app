@@ -52,7 +52,7 @@ export default function NewCourseScreen() {
           onChangeText={setTitle}
           placeholder="Например: Операционные системы"
           placeholderTextColor="#8C899E"
-          className="bg-white rounded-2xl px-4 py-4 text-ink"
+          className="bg-card rounded-2xl px-4 py-4 text-ink"
         />
       </View>
 

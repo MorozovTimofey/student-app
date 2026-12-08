@@ -96,3 +96,21 @@ export function plural(n: number, forms: [string, string, string]) {
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return forms[1];
   return forms[2];
 }
+
+// Время в списке чатов: сегодня — «14:05», вчера — «вчера», раньше — «03.12»
+export function formatChatTime(iso: string) {
+  const date = new Date(iso);
+  const today = new Date();
+  if (isSameDay(date, today)) return formatTime(iso);
+  if (isSameDay(date, addDays(today, -1))) return "вчера";
+  return formatShortDate(iso);
+}
+
+// Заголовок дня в переписке: «Сегодня», «Вчера», «5 декабря»
+export function formatChatDay(iso: string) {
+  const date = new Date(iso);
+  const today = new Date();
+  if (isSameDay(date, today)) return "Сегодня";
+  if (isSameDay(date, addDays(today, -1))) return "Вчера";
+  return formatDayMonth(date);
+}

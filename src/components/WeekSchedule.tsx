@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { LessonCard } from "@/components/LessonCard";
@@ -11,7 +12,6 @@ import {
   startOfWeek,
 } from "@/lib/format";
 import { LessonWithCourse } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -55,16 +55,16 @@ export function WeekSchedule() {
       <View className="flex-row items-center justify-between">
         <Pressable
           onPress={() => changeWeek(-1)}
-          className="w-11 h-11 rounded-2xl bg-white items-center justify-center"
+          className="w-11 h-11 rounded-2xl bg-card items-center justify-center"
         >
-          <Ionicons name="chevron-back" size={22} color="#15132B" />
+          <Icon name="chevron-back" size={22} className="text-ink" />
         </Pressable>
         <Text className="text-ink font-bold">{formatDayMonth(weekStart)}</Text>
         <Pressable
           onPress={() => changeWeek(1)}
-          className="w-11 h-11 rounded-2xl bg-white items-center justify-center"
+          className="w-11 h-11 rounded-2xl bg-card items-center justify-center"
         >
-          <Ionicons name="chevron-forward" size={22} color="#15132B" />
+          <Icon name="chevron-forward" size={22} className="text-ink" />
         </Pressable>
       </View>
       <View className="flex-row gap-2">
@@ -78,7 +78,7 @@ export function WeekSchedule() {
             <Pressable
               key={day.toISOString()}
               onPress={() => setSelectedDay(day)}
-              className={`flex-1 rounded-2xl py-3 items-center ${selected ? "bg-primary" : "bg-white"}`}
+              className={`flex-1 rounded-2xl py-3 items-center ${selected ? "bg-primary" : "bg-card"}`}
             >
               <Text
                 className={`text-xs ${selected ? "text-white" : "text-muted"}`}

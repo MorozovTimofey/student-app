@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
@@ -23,7 +24,6 @@ import {
   plural,
 } from "@/lib/format";
 import { CourseRow, Group, LessonWithCourse, Person } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
@@ -131,7 +131,7 @@ export default function CourseScreen() {
         <TextInput
           value={title}
           onChangeText={setTitle}
-          className="bg-white rounded-2xl px-4 py-4 text-ink"
+          className="bg-card rounded-2xl px-4 py-4 text-ink"
         />
       </View>
 
@@ -165,7 +165,7 @@ export default function CourseScreen() {
                   hitSlop={8}
                   className="w-5 h-5 rounded-full bg-white/25 items-center justify-center"
                 >
-                  <Ionicons name="close" size={12} color="#FFFFFF" />
+                  <Icon name="close" size={12} className="text-white" />
                 </Pressable>
               </View>
             ))}
@@ -182,7 +182,7 @@ export default function CourseScreen() {
                   onPress={() => run(() => enrollGroup(courseId, group.id))}
                   className="flex-row items-center gap-1 rounded-full px-3 py-2 bg-primary-soft"
                 >
-                  <Ionicons name="add" size={14} color="#2F22B8" />
+                  <Icon name="add" size={14} className="text-primary-dark" />
                   <Text className="text-primary-dark font-semibold">{group.name}</Text>
                 </Pressable>
               ))}
@@ -233,7 +233,7 @@ export default function CourseScreen() {
                   hitSlop={8}
                   className="w-8 h-8 rounded-full bg-bg items-center justify-center"
                 >
-                  <Ionicons name="close" size={16} color="#5E5B72" />
+                  <Icon name="close" size={16} className="text-muted" />
                 </Pressable>
               </View>
             );
