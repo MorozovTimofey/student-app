@@ -1,23 +1,14 @@
+import { generatePassword } from "@/lib/password";
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { RoleGroupPicker } from "@/components/RoleGroupPicker";
 import { Screen } from "@/components/Screen";
 import { createUser, getGroups } from "@/lib/api/admin";
 import { getErrorMessage } from "@/lib/errors";
 import { Group, Role } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-
-// Пароль из 10 символов без похожих букв (0/O, 1/l) — его продиктуют человеку
-function generatePassword() {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-  let result = "";
-  for (let i = 0; i < 10; i++) {
-    result += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return result;
-}
 
 export default function NewUserScreen() {
   const [groups, setGroups] = useState<Group[]>([]);
@@ -95,9 +86,9 @@ export default function NewUserScreen() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-white items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card items-center justify-center self-start"
       >
-        <Ionicons name="chevron-back" size={22} color="#15132B" />
+        <Icon name="chevron-back" size={22} className="text-ink" />
       </Pressable>
 
       <Text className="text-ink text-3xl font-extrabold">Новый пользователь</Text>
@@ -109,7 +100,7 @@ export default function NewUserScreen() {
           onChangeText={setFullName}
           placeholder="Фамилия Имя"
           placeholderTextColor="#8C899E"
-          className="bg-white rounded-2xl px-4 py-4 text-ink"
+          className="bg-card rounded-2xl px-4 py-4 text-ink"
         />
       </View>
 
@@ -122,13 +113,13 @@ export default function NewUserScreen() {
           placeholderTextColor="#8C899E"
           autoCapitalize="none"
           keyboardType="email-address"
-          className="bg-white rounded-2xl px-4 py-4 text-ink"
+          className="bg-card rounded-2xl px-4 py-4 text-ink"
         />
       </View>
 
       <View className="gap-2">
         <Text className="text-muted font-semibold">Временный пароль</Text>
-        <View className="flex-row items-center bg-white rounded-2xl pl-4 pr-2 gap-2">
+        <View className="flex-row items-center bg-card rounded-2xl pl-4 pr-2 gap-2">
           <TextInput
             value={password}
             onChangeText={setPassword}
@@ -139,7 +130,7 @@ export default function NewUserScreen() {
             onPress={() => setPassword(generatePassword())}
             className="w-10 h-10 rounded-xl bg-bg items-center justify-center"
           >
-            <Ionicons name="refresh" size={18} color="#4B3BF0" />
+            <Icon name="refresh" size={18} className="text-primary" />
           </Pressable>
         </View>
       </View>
