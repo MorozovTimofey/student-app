@@ -156,13 +156,13 @@ export default function LessonScreen() {
             onPress={() => router.push("/attendance/scan")}
           />
         )
-      ) : (
+      ) : profile?.role === "teacher" ? (
         <Button
           title="Начать отметку"
           onPress={handleStart}
           loading={starting}
         />
-      )}
+      ) : null}
     </Screen>
   );
 }

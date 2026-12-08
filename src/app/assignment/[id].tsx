@@ -117,13 +117,13 @@ export default function AssignmentScreen() {
 
       {profile?.role === "student" ? (
         <StudentSubmission assignment={assignment} />
-      ) : (
+      ) : profile?.role === "teacher" ? (
         <SubmissionsList
           assignmentId={assignment.id}
           dueAt={assignment.due_at}
           maxScore={assignment.max_score}
         />
-      )}
+      ) : null}
     </Screen>
   );
 }
