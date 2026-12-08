@@ -158,14 +158,19 @@ export default function GroupScreen() {
                 index > 0 ? "border-t border-line" : ""
               }`}
             >
-              <View className="flex-1">
+              <Pressable
+                className="flex-1"
+                onPress={() =>
+                  router.push({ pathname: "/students/[id]", params: { id: student.id } })
+                }
+              >
                 <Text className="text-ink font-semibold" numberOfLines={1}>
                   {student.full_name}
                 </Text>
                 <Text className="text-muted text-xs" numberOfLines={1}>
                   {student.email}
                 </Text>
-              </View>
+              </Pressable>
               <Pressable
                 onPress={() => handleMove(student.id, null)}
                 hitSlop={8}
