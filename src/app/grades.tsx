@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/BackButton";
 import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -33,7 +34,8 @@ export default function StudentGrades() {
 
   return (
     <Screen onRefresh={load}>
-      <Text className="text-ink text-3xl font-extrabold">Оценки</Text>
+      <BackButton />
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Успеваемость</Text>
 
       {error ? (
         <ErrorState text={error} onRetry={load} />
@@ -49,21 +51,21 @@ export default function StudentGrades() {
 
           return (
             <Card key={stat.course_id} className="gap-4">
-              <Text className="text-ink text-lg font-bold">
+              <Text className="text-ink dark:text-ink-night text-lg font-bold">
                 {stat.course_title}
               </Text>
 
               {/* Посещаемость */}
               <View className="gap-2">
                 <View className="flex-row justify-between">
-                  <Text className="text-muted">Посещаемость</Text>
-                  <Text className="text-ink font-semibold">
+                  <Text className="text-muted dark:text-muted-night">Посещаемость</Text>
+                  <Text className="text-ink dark:text-ink-night font-semibold">
                     {stat.attended} из {stat.total} · {percent}%
                   </Text>
                 </View>
-                <View className="h-2 rounded-full bg-line overflow-hidden">
+                <View className="h-2 rounded-full bg-line dark:bg-line-night overflow-hidden">
                   <View
-                    className={`h-2 rounded-full ${percent >= 70 ? "bg-primary" : "bg-orange-400"}`}
+                    className={`h-2 rounded-full ${percent >= 70 ? "bg-primary dark:bg-primary-night" : "bg-orange-400"}`}
                     style={{ width: `${percent}%` }}
                   />
                 </View>
@@ -71,18 +73,18 @@ export default function StudentGrades() {
 
               {/* Оценки */}
               {courseGrades.length === 0 ? (
-                <Text className="text-muted">Оценок пока нет</Text>
+                <Text className="text-muted dark:text-muted-night">Оценок пока нет</Text>
               ) : (
                 courseGrades.map((grade, index) => (
                   <View
                     key={grade.assignment_id}
-                    className={`gap-1 pt-3 ${index > 0 ? "border-t border-line" : ""}`}
+                    className={`gap-1 pt-3 ${index > 0 ? "border-t border-line dark:border-line-night" : ""}`}
                   >
                     <View className="flex-row justify-between items-center gap-3">
-                      <Text className="text-ink flex-1" numberOfLines={1}>
+                      <Text className="text-ink dark:text-ink-night flex-1" numberOfLines={1}>
                         {grade.assignments?.title}
                       </Text>
-                      <Text className="text-ink font-bold">
+                      <Text className="text-ink dark:text-ink-night font-bold">
                         {grade.final_score != null
                           ? `${grade.final_score} / ${grade.assignments?.max_score}`
                           : "На проверке"}

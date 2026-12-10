@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { AnnouncementsFeed } from "@/components/AnnouncementsFeed";
 import { HomeHeader } from "@/components/HomeHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -7,9 +8,9 @@ import { Screen } from "@/components/Screen";
 import { getUpcomingLessons } from "@/lib/api/lessons";
 import { getErrorMessage } from "@/lib/errors";
 import { LessonWithCourse } from "@/types";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Text } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 export default function StudentHome() {
   const [lessons, setLessons] = useState<LessonWithCourse[]>([]);
@@ -31,8 +32,21 @@ export default function StudentHome() {
   return (
     <Screen onRefresh={load}>
       <HomeHeader title="Главная" />
+      {/* Вход в общую успеваемость: оценки и посещаемость по всем дисциплинам */}
+      <Pressable
+        onPress={() => router.push("/grades")}
+        className="flex-row items-center gap-3 bg-primary dark:bg-primary-night rounded-2xl p-4"
+      >
+        <Icon name="stats-chart" size={22} className="text-white" />
+        <View className="flex-1">
+          <Text className="text-white font-bold">Моя успеваемость</Text>
+          <Text className="text-white/80 text-xs">Оценки и посещаемость по всем дисциплинам</Text>
+        </View>
+        <Icon name="chevron-forward" size={18} className="text-white" />
+      </Pressable>
+
       <AnnouncementsFeed />
-      <Text className="text-ink text-lg font-extrabold">Ближайшие пары</Text>
+      <Text className="text-ink dark:text-ink-night text-lg font-extrabold">Ближайшие пары</Text>
 
       {error ? (
         <ErrorState text={error} onRetry={load} />
@@ -42,7 +56,7 @@ export default function StudentHome() {
           text="Когда появится расписание, пары будут здесь"
         />
       ) : (
-        lessons.map((lesson) => <LessonCard key={lesson.id} lesson={lesson} />)
+        lessons.map((lesson) => <LessonCard key={lesson.id} lesson={lesson} showDate />)
       )}
     </Screen>
   );

@@ -10,8 +10,9 @@ export default function TeacherLayout() {
   return (
     <Tabs screenOptions={options}>
       <Tabs.Screen name="index" options={{ title: "Главная", tabBarIcon: tabIcon("home-outline") }} />
-      <Tabs.Screen name="assignments" options={{ title: "Задания", tabBarIcon: tabIcon("clipboard-outline") }} />
-      <Tabs.Screen name="journal" options={{ title: "Журнал", tabBarIcon: tabIcon("calendar-outline") }} />
+      <Tabs.Screen name="courses" options={{ title: "Курсы", tabBarIcon: tabIcon("book-outline") }} />
+      <Tabs.Screen name="journal" options={{ title: "Журнал", tabBarIcon: tabIcon("grid-outline") }} />
+      <Tabs.Screen name="news" options={{ title: "Новости", tabBarIcon: tabIcon("megaphone-outline") }} />
       <Tabs.Screen
         name="chat"
         options={{
