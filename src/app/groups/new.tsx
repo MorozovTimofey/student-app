@@ -44,22 +44,22 @@ export default function NewGroupScreen() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-card items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card dark:bg-card-night items-center justify-center self-start"
       >
-        <Icon name="chevron-back" size={22} className="text-ink" />
+        <Icon name="chevron-back" size={22} className="text-ink dark:text-ink-night" />
       </Pressable>
 
-      <Text className="text-ink text-3xl font-extrabold">Новая группа</Text>
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Новая группа</Text>
 
       <View className="gap-2">
-        <Text className="text-muted font-semibold">Название</Text>
+        <Text className="text-muted dark:text-muted-night font-semibold">Название</Text>
         <TextInput
           value={name}
           onChangeText={setName}
           placeholder="Например: ИС242(4)"
           placeholderTextColor="#8C899E"
           autoCapitalize="characters"
-          className="bg-card rounded-2xl px-4 py-4 text-ink"
+          className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night"
         />
       </View>
 

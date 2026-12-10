@@ -27,29 +27,29 @@ export function DateField({
 }: DateFieldProps) {
   return (
     <View className="gap-2">
-      <Text className="text-muted font-semibold">{label}</Text>
+      <Text className="text-muted dark:text-muted-night font-semibold">{label}</Text>
 
       <Pressable
         onPress={onToggle}
-        className={`flex-row items-center bg-card rounded-2xl px-4 py-4 gap-3 ${
-          open ? "border border-primary" : ""
+        className={`flex-row items-center bg-card dark:bg-card-night rounded-2xl px-4 py-4 gap-3 ${
+          open ? "border border-primary dark:border-primary-night" : ""
         }`}
       >
-        <Icon name="calendar-outline" size={20} className="text-primary" />
+        <Icon name="calendar-outline" size={20} className="text-primary dark:text-primary-night" />
         <Text
-          className={`flex-1 ${valueText ? "text-ink font-semibold" : "text-muted"}`}
+          className={`flex-1 ${valueText ? "text-ink dark:text-ink-night font-semibold" : "text-muted dark:text-muted-night"}`}
         >
           {valueText ?? placeholder}
         </Text>
         {onClear && value ? (
           <Pressable onPress={onClear} hitSlop={8}>
-            <Icon name="close" size={18} className="text-muted" />
+            <Icon name="close" size={18} className="text-muted dark:text-muted-night" />
           </Pressable>
         ) : null}
         <Icon
           name={open ? "chevron-up" : "chevron-down"}
           size={18}
-          className="text-muted"
+          className="text-muted dark:text-muted-night"
         />
       </Pressable>
 

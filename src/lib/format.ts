@@ -114,3 +114,26 @@ export function formatChatDay(iso: string) {
   if (isSameDay(date, addDays(today, -1))) return "Вчера";
   return formatDayMonth(date);
 }
+
+type StatusTone = "primary" | "accent" | "success" | "warning" | "danger" | "neutral";
+
+// Статус задания для студента — с учётом того, сдал ли он работу.
+// Раньше «Просрочено» показывалось по одному сроку, даже если работа уже сдана
+export function getStudentAssignmentStatus(
+  assignment: { due_at: string; close_at: string | null; max_score: number },
+  submission: { submitted_at: string; final_score: number | null } | undefined,
+): { label: string; tone: StatusTone } {
+  if (submission?.final_score != null) {
+    return { label: `${submission.final_score} / ${assignment.max_score}`, tone: "success" };
+  }
+  if (submission) {
+    const late = new Date(submission.submitted_at) > new Date(assignment.due_at);
+    return { label: late ? "Сдано с опозданием" : "Сдано", tone: late ? "warning" : "success" };
+  }
+  const now = Date.now();
+  const due = new Date(assignment.due_at).getTime();
+  const close = assignment.close_at ? new Date(assignment.close_at).getTime() : due;
+  if (now > close) return { label: "Не сдано", tone: "danger" };
+  if (now > due) return { label: "Можно сдать с опозданием", tone: "warning" };
+  return getDueStatus(assignment.due_at);
+}

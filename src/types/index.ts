@@ -12,6 +12,7 @@ export type Lesson = {
   format: "offline" | "online";
   room: string | null;
   meet_url: string | null;
+  topic: string | null;
 };
 
 export type Role = "student" | "teacher" | "advisor" | "admin";
@@ -26,7 +27,7 @@ export type Profile = {
 };
 
 export type LessonWithCourse = Lesson & {
-  courses: { title: string } | null;
+  courses: { title: string; color?: string } | null;
 };
 
 export type AttendanceSession = {
@@ -149,6 +150,9 @@ export type StudentRow = {
 export type CourseRow = {
   id: number;
   title: string;
+  code: string | null;
+  credits: number | null;
+  color: string;
   teacher_id: string | null;
   teacher: { full_name: string } | null;
   course_groups: { group_id: number; groups: { name: string } | null }[];
@@ -202,6 +206,8 @@ export type StudentAssignmentRow = {
 export type Announcement = {
   id: number;
   scope: "all" | "group" | "course";
+  group_id: number | null;
+  course_id: number | null;
   title: string;
   body: string;
   created_at: string;
@@ -249,4 +255,49 @@ export type ChatContact = {
   full_name: string;
   role: Role;
   note: string | null;
+};
+
+// Карточка дисциплины (вкладка «Курсы»)
+export type CourseCardRow = {
+  id: number;
+  title: string;
+  code: string | null;
+  color: string;
+  teacher_name: string | null;
+  next_lesson_at: string | null;
+  pending_count: number;
+  students_count: number;
+  avg_score_pct: number | null;
+  attendance_pct: number | null;
+};
+
+// «Главная» дисциплины
+export type CourseOverview = {
+  id: number;
+  title: string;
+  code: string | null;
+  color: string;
+  description: string;
+  credits: number | null;
+  teacher_id: string | null;
+  teacher_name: string | null;
+  teacher_email: string | null;
+  groups: string | null;
+  students_count: number;
+};
+
+// Моя посещаемость по паре дисциплины
+export type MyLessonAttendance = {
+  lesson_id: number;
+  starts_at: string;
+  lesson_type: string;
+  topic: string | null;
+  marked_at: string | null;
+};
+
+// Моя сдача — коротко, для статуса на карточке задания
+export type MySubmissionBrief = {
+  assignment_id: number;
+  submitted_at: string;
+  final_score: number | null;
 };

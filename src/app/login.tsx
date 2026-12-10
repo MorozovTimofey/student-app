@@ -2,13 +2,15 @@ import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { supabase } from "@/lib/supabase";
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 
-// Тестовые аккаунты — кнопки видны только в режиме разработки (__DEV__)
+// Демо-аккаунты всех ролей — для тестирования и показа на защите
 const TEST_ACCOUNTS = [
-  { label: "Преподаватель", email: "teacher@test.kz" },
-  { label: "Студент 1", email: "student1@test.kz" },
+  { label: "Студент", email: "student1@test.kz" },
   { label: "Студент 2", email: "student2@test.kz" },
+  { label: "Преподаватель", email: "teacher@test.kz" },
+  { label: "Эдвайзер", email: "advisor@test.kz" },
+  { label: "Администратор", email: "admin@test.kz" },
 ];
 const TEST_PASSWORD = "Test12345!";
 
@@ -17,6 +19,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
 
   // Один вход на оба случая: из полей и из быстрых кнопок
   async function signIn(emailValue: string, passwordValue: string) {
@@ -31,12 +34,12 @@ export default function Login() {
   }
 
   return (
-    <View className="flex-1 bg-bg px-5 justify-center gap-3">
-      <Text className="text-ink text-3xl font-extrabold">Вход</Text>
-      <Text className="text-muted mb-4">Корпоративная почта университета</Text>
+    <View className="flex-1 bg-bg dark:bg-bg-night px-5 justify-center gap-3">
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Вход</Text>
+      <Text className="text-muted dark:text-muted-night mb-4">Корпоративная почта университета</Text>
 
       <View className="gap-1">
-        <Text className="text-muted text-sm">Почта</Text>
+        <Text className="text-muted dark:text-muted-night text-sm">Почта</Text>
         <TextInput
           value={email}
           onChangeText={setEmail}
@@ -44,12 +47,12 @@ export default function Login() {
           autoCapitalize="none"
           keyboardType="email-address"
           placeholderTextColor="#8C899E"
-          className="bg-card rounded-2xl px-4 py-4 border border-line text-ink"
+          className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 border border-line dark:border-line-night text-ink dark:text-ink-night"
         />
       </View>
 
       <View className="gap-1">
-        <Text className="text-muted text-sm">Пароль</Text>
+        <Text className="text-muted dark:text-muted-night text-sm">Пароль</Text>
         <TextInput
           value={password}
           onChangeText={setPassword}
@@ -57,7 +60,7 @@ export default function Login() {
           autoCapitalize="none"
           secureTextEntry
           placeholderTextColor="#8C899E"
-          className="bg-card rounded-2xl px-4 py-4 border border-line text-ink"
+          className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 border border-line dark:border-line-night text-ink dark:text-ink-night"
         />
       </View>
 
@@ -69,21 +72,22 @@ export default function Login() {
         loading={busy}
       />
 
-      {__DEV__ ? (
-        <View className="gap-2 mt-6">
-          <Text className="text-muted text-xs font-semibold text-center">
-            Быстрый вход — только для разработки
-          </Text>
-          <View className="flex-row flex-wrap justify-center gap-2">
-            {TEST_ACCOUNTS.map((account) => (
-              <Chip
-                key={account.email}
-                label={account.label}
-                selected={false}
-                onPress={() => signIn(account.email, TEST_PASSWORD)}
-              />
-            ))}
-          </View>
+      {/* Демо-вход: спрятан за ссылкой, чтобы не мешать обычному входу */}
+      <Pressable onPress={() => setDemoOpen(!demoOpen)} className="mt-6 self-center" hitSlop={8}>
+        <Text className="text-primary dark:text-primary-night font-semibold">
+          {demoOpen ? "Скрыть демо-вход" : "Демо-вход"}
+        </Text>
+      </Pressable>
+      {demoOpen ? (
+        <View className="flex-row flex-wrap justify-center gap-2">
+          {TEST_ACCOUNTS.map((account) => (
+            <Chip
+              key={account.email}
+              label={account.label}
+              selected={false}
+              onPress={() => signIn(account.email, TEST_PASSWORD)}
+            />
+          ))}
         </View>
       ) : null}
     </View>

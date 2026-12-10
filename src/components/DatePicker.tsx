@@ -52,22 +52,22 @@ export function DatePicker({ value, onChange, minDate }: DatePickerProps) {
   const today = new Date();
 
   return (
-    <View className="bg-card rounded-2xl p-4 gap-3">
+    <View className="bg-card dark:bg-card-night rounded-2xl p-4 gap-3">
       <View className="flex-row items-center justify-between">
         <Pressable
           onPress={() => setMonth(new Date(year, monthIndex - 1, 1))}
-          className="w-9 h-9 rounded-xl bg-bg items-center justify-center"
+          className="w-9 h-9 rounded-xl bg-bg dark:bg-bg-night items-center justify-center"
         >
-          <Icon name="chevron-back" size={18} className="text-ink" />
+          <Icon name="chevron-back" size={18} className="text-ink dark:text-ink-night" />
         </Pressable>
-        <Text className="text-ink font-bold">
+        <Text className="text-ink dark:text-ink-night font-bold">
           {MONTH_NAMES[monthIndex]} {year}
         </Text>
         <Pressable
           onPress={() => setMonth(new Date(year, monthIndex + 1, 1))}
-          className="w-9 h-9 rounded-xl bg-bg items-center justify-center"
+          className="w-9 h-9 rounded-xl bg-bg dark:bg-bg-night items-center justify-center"
         >
-          <Icon name="chevron-forward" size={18} className="text-ink" />
+          <Icon name="chevron-forward" size={18} className="text-ink dark:text-ink-night" />
         </Pressable>
       </View>
 
@@ -75,7 +75,7 @@ export function DatePicker({ value, onChange, minDate }: DatePickerProps) {
         {WEEKDAYS.map((name) => (
           <Text
             key={name}
-            className="w-[14.28%] text-center text-muted text-xs font-semibold"
+            className="w-[14.28%] text-center text-muted dark:text-muted-night text-xs font-semibold"
           >
             {name}
           </Text>
@@ -103,9 +103,9 @@ export function DatePicker({ value, onChange, minDate }: DatePickerProps) {
               <View
                 className={`w-9 h-9 rounded-full items-center justify-center ${
                   selected
-                    ? "bg-primary"
+                    ? "bg-primary dark:bg-primary-night"
                     : isToday
-                      ? "border border-primary"
+                      ? "border border-primary dark:border-primary-night"
                       : ""
                 }`}
               >
@@ -114,8 +114,8 @@ export function DatePicker({ value, onChange, minDate }: DatePickerProps) {
                     selected
                       ? "text-white font-bold"
                       : disabled
-                        ? "text-line"
-                        : "text-ink"
+                        ? "text-line dark:text-line-night"
+                        : "text-ink dark:text-ink-night"
                   }
                 >
                   {day}

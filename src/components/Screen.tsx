@@ -25,7 +25,7 @@ export function Screen({ children, onRefresh }: ScreenProps) {
 
   return (
     <ScrollView
-      className="flex-1 bg-bg"
+      className="flex-1 bg-bg dark:bg-bg-night"
       contentContainerClassName="px-5 pt-16 pb-10 gap-4"
       keyboardShouldPersistTaps="handled"
       refreshControl={

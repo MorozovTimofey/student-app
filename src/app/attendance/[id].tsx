@@ -5,7 +5,7 @@ import { Screen } from "@/components/Screen";
 import { closeAttendance, refreshAttendanceCode } from "@/lib/api/attendance";
 import { AttendanceSession } from "@/types";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Easing, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { useTheme } from "@/lib/theme";
@@ -22,16 +22,27 @@ export default function AttendanceScreen() {
   const [closing, setClosing] = useState(false);
   const progress = useRef(new Animated.Value(1)).current;
 
-  // 1. Загружаем код при открытии и каждый раз, когда счётчик дошёл до нуля
-  useEffect(() => {
-    if (secondsLeft !== CODE_LIFETIME && secondsLeft !== 0) return;
+  // Идёт ли сейчас запрос нового кода — чтобы не отправить два подряд
+  const refreshing = useRef(false);
+
+  const refresh = useCallback(() => {
+    if (refreshing.current) return;
+    refreshing.current = true;
     refreshAttendanceCode(sessionId)
       .then((s) => {
         setSession(s);
         setSecondsLeft(CODE_LIFETIME);
       })
-      .catch((e) => console.log("Ошибка:", e.message));
-  }, [secondsLeft === 0]);
+      .catch((e) => console.log("Ошибка:", e.message))
+      .finally(() => {
+        refreshing.current = false;
+      });
+  }, [sessionId]);
+
+  // 1. Первый код — при открытии экрана
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   // 2. Тикаем каждую секунду
   useEffect(() => {
@@ -40,6 +51,13 @@ export default function AttendanceScreen() {
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // Счётчик дошёл до нуля — ровно один новый код.
+  // Раньше эффект срабатывал ещё раз, когда счётчик возвращался к 30,
+  // и код менялся дважды подряд
+  useEffect(() => {
+    if (secondsLeft === 0) refresh();
+  }, [secondsLeft, refresh]);
 
   // 3. Плавно уменьшаем полосу каждый раз, когда пришёл новый код
   useEffect(() => {
@@ -84,26 +102,26 @@ export default function AttendanceScreen() {
 
   return (
     <Screen>
-      <Text className="text-ink text-2xl font-extrabold">Отметка на паре</Text>
-      <Text className="text-muted">Покажите код студентам</Text>
+      <Text className="text-ink dark:text-ink-night text-2xl font-extrabold">Отметка на паре</Text>
+      <Text className="text-muted dark:text-muted-night">Покажите код студентам</Text>
 
       <Card className="items-center py-8 gap-4">
         <QRCode value={`student-app:${session.code}`} size={240} quietZone={12} />
 
         {format === "online" ? (
           <View className="items-center gap-1">
-            <Text className="text-muted">Или введите код</Text>
-            <Text className="text-ink text-5xl font-extrabold tracking-widest">
+            <Text className="text-muted dark:text-muted-night">Или введите код</Text>
+            <Text className="text-ink dark:text-ink-night text-5xl font-extrabold tracking-widest">
               {session.short_code}
             </Text>
           </View>
         ) : null}
-        <Text className="text-ink font-bold text-center">
+        <Text className="text-ink dark:text-ink-night font-bold text-center">
           Код обновится через {Math.max(secondsLeft, 0)} с
         </Text>
       </Card>
 
-      <View className="h-2 rounded-full bg-line overflow-hidden">
+      <View className="h-2 rounded-full bg-line dark:bg-line-night overflow-hidden">
         <Animated.View
           style={{
             width,

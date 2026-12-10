@@ -46,7 +46,7 @@ export function AnnouncementsList({ withBack }: { withBack: boolean }) {
   return (
     <Screen onRefresh={load}>
       {withBack ? <BackButton /> : null}
-      <Text className="text-ink text-3xl font-extrabold">Объявления</Text>
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Объявления</Text>
 
       {canPost ? (
         <Button title="Новое объявление" onPress={() => router.push("/announcements/new")} />

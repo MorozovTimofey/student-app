@@ -42,12 +42,12 @@ export function GroupAvatar({ icon, size = 44 }: { icon: "people" | "book"; size
   return (
     <View
       style={{ width: size, height: size, borderRadius: size / 2 }}
-      className="bg-primary-soft items-center justify-center"
+      className="bg-primary-soft dark:bg-primary-soft-night items-center justify-center"
     >
       <Icon
         name={icon === "people" ? "people" : "book"}
         size={size * 0.45}
-        className="text-primary-dark"
+        className="text-primary-dark dark:text-primary-dark-night"
       />
     </View>
   );

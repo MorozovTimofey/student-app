@@ -1,12 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { vars } from "nativewind";
+import { useColorScheme } from "nativewind";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
-import { useColorScheme, View } from "react-native";
+import { Platform, View } from "react-native";
 
 export type ThemePreference = "system" | "light" | "dark";
 export type Scheme = "light" | "dark";
 
-// Палитры. Одно место, где задаются все цвета приложения
+// Те же цвета, что в tailwind.config.js, — для мест, куда класс не передать
+// (панель вкладок, индикатор обновления, анимации)
 export const PALETTES = {
   light: {
     bg: "#F4F3EF",
@@ -34,32 +35,12 @@ export const PALETTES = {
 
 export type Palette = (typeof PALETTES)[Scheme];
 
-// "#4B3BF0" → "75 59 240" — формат для rgb(var(--c-…) / alpha)
-function toRgb(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
-}
-
-function toVars(p: Palette) {
-  return vars({
-    "--c-bg": toRgb(p.bg),
-    "--c-card": toRgb(p.card),
-    "--c-ink": toRgb(p.ink),
-    "--c-muted": toRgb(p.muted),
-    "--c-line": toRgb(p.line),
-    "--c-primary": toRgb(p.primary),
-    "--c-primary-dark": toRgb(p.primaryDark),
-    "--c-primary-soft": toRgb(p.primarySoft),
-  });
-}
-
-const THEME_VARS = { light: toVars(PALETTES.light), dark: toVars(PALETTES.dark) };
 const STORAGE_KEY = "theme";
 
 type ThemeState = {
   preference: ThemePreference; // что выбрал пользователь
   scheme: Scheme; // что реально показываем
-  colors: Palette; // для мест, куда className не передать (вкладки, иконки вкладок)
+  colors: Palette;
   setPreference: (value: ThemePreference) => void;
 };
 
@@ -71,34 +52,39 @@ const ThemeContext = createContext<ThemeState>({
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const system = useColorScheme(); // тема телефона
+  // NativeWind сам следит за темой телефона и включает классы dark:
+  const { colorScheme, setColorScheme } = useColorScheme();
   const [preference, setPreferenceState] = useState<ThemePreference>("system");
+  const scheme: Scheme = colorScheme === "dark" ? "dark" : "light";
 
   // Выбор пользователя хранится на телефоне
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((saved) => {
       if (saved === "light" || saved === "dark" || saved === "system") {
         setPreferenceState(saved);
+        setColorScheme(saved);
       }
     });
-  }, []);
+  }, [setColorScheme]);
+
+  // В браузере классы dark: срабатывают от класса "dark" на <html>
+  useEffect(() => {
+    if (Platform.OS === "web" && typeof document !== "undefined") {
+      document.documentElement.classList.toggle("dark", scheme === "dark");
+    }
+  }, [scheme]);
 
   function setPreference(value: ThemePreference) {
     setPreferenceState(value);
+    setColorScheme(value);
     AsyncStorage.setItem(STORAGE_KEY, value);
   }
-
-  const scheme: Scheme =
-    preference === "system" ? (system === "dark" ? "dark" : "light") : preference;
 
   return (
     <ThemeContext.Provider
       value={{ preference, scheme, colors: PALETTES[scheme], setPreference }}
     >
-      {/* Переменные цветов действуют на всё, что внутри этого View */}
-      <View style={{ ...THEME_VARS[scheme], flex: 1, backgroundColor: PALETTES[scheme].bg }}>
-        {children}
-      </View>
+      <View style={{ flex: 1, backgroundColor: PALETTES[scheme].bg }}>{children}</View>
     </ThemeContext.Provider>
   );
 }

@@ -113,21 +113,21 @@ export default function GroupScreen() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-card items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card dark:bg-card-night items-center justify-center self-start"
       >
-        <Icon name="chevron-back" size={22} className="text-ink" />
+        <Icon name="chevron-back" size={22} className="text-ink dark:text-ink-night" />
       </Pressable>
 
-      <Text className="text-ink text-3xl font-extrabold">{group.name}</Text>
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">{group.name}</Text>
 
       {/* Название и куратор */}
       <View className="gap-2">
-        <Text className="text-muted font-semibold">Название</Text>
+        <Text className="text-muted dark:text-muted-night font-semibold">Название</Text>
         <TextInput
           value={name}
           onChangeText={setName}
           autoCapitalize="characters"
-          className="bg-card rounded-2xl px-4 py-4 text-ink"
+          className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night"
         />
       </View>
 
@@ -139,15 +139,15 @@ export default function GroupScreen() {
 
       {/* Состав группы */}
       <View className="flex-row justify-between items-center mt-2">
-        <Text className="text-ink text-xl font-extrabold">Студенты</Text>
-        <Text className="text-ink text-xl font-extrabold">
+        <Text className="text-ink dark:text-ink-night text-xl font-extrabold">Студенты</Text>
+        <Text className="text-ink dark:text-ink-night text-xl font-extrabold">
           {members.length} {plural(members.length, ["студент", "студента", "студентов"])}
         </Text>
       </View>
 
       {members.length === 0 ? (
         <Card>
-          <Text className="text-muted text-center">В группе пока нет студентов</Text>
+          <Text className="text-muted dark:text-muted-night text-center">В группе пока нет студентов</Text>
         </Card>
       ) : (
         <Card className="py-1">
@@ -155,7 +155,7 @@ export default function GroupScreen() {
             <View
               key={student.id}
               className={`flex-row items-center py-3 gap-3 ${
-                index > 0 ? "border-t border-line" : ""
+                index > 0 ? "border-t border-line dark:border-line-night" : ""
               }`}
             >
               <Pressable
@@ -164,19 +164,19 @@ export default function GroupScreen() {
                   router.push({ pathname: "/students/[id]", params: { id: student.id } })
                 }
               >
-                <Text className="text-ink font-semibold" numberOfLines={1}>
+                <Text className="text-ink dark:text-ink-night font-semibold" numberOfLines={1}>
                   {student.full_name}
                 </Text>
-                <Text className="text-muted text-xs" numberOfLines={1}>
+                <Text className="text-muted dark:text-muted-night text-xs" numberOfLines={1}>
                   {student.email}
                 </Text>
               </Pressable>
               <Pressable
                 onPress={() => handleMove(student.id, null)}
                 hitSlop={8}
-                className="w-8 h-8 rounded-full bg-bg items-center justify-center"
+                className="w-8 h-8 rounded-full bg-bg dark:bg-bg-night items-center justify-center"
               >
-                <Icon name="close" size={16} className="text-muted" />
+                <Icon name="close" size={16} className="text-muted dark:text-muted-night" />
               </Pressable>
             </View>
           ))}
@@ -187,34 +187,34 @@ export default function GroupScreen() {
       {adding ? (
         <Card className="gap-3">
           <View className="flex-row items-center justify-between">
-            <Text className="text-ink font-bold">Добавить студентов</Text>
+            <Text className="text-ink dark:text-ink-night font-bold">Добавить студентов</Text>
             <Pressable onPress={() => setAdding(false)} hitSlop={8}>
-              <Icon name="close" size={20} className="text-muted" />
+              <Icon name="close" size={20} className="text-muted dark:text-muted-night" />
             </Pressable>
           </View>
 
-          <View className="flex-row items-center bg-bg rounded-2xl px-4 gap-3">
-            <Icon name="search-outline" size={18} className="text-muted" />
+          <View className="flex-row items-center bg-bg dark:bg-bg-night rounded-2xl px-4 gap-3">
+            <Icon name="search-outline" size={18} className="text-muted dark:text-muted-night" />
             <TextInput
               value={search}
               onChangeText={setSearch}
               placeholder="Имя или почта"
               placeholderTextColor="#8C899E"
               autoCapitalize="none"
-              className="flex-1 py-3 text-ink"
+              className="flex-1 py-3 text-ink dark:text-ink-night"
             />
           </View>
 
           {candidates.length === 0 ? (
-            <Text className="text-muted text-center py-2">Никого не найдено</Text>
+            <Text className="text-muted dark:text-muted-night text-center py-2">Никого не найдено</Text>
           ) : (
             candidates.map((student) => (
               <View key={student.id} className="flex-row items-center gap-3">
                 <View className="flex-1">
-                  <Text className="text-ink font-semibold" numberOfLines={1}>
+                  <Text className="text-ink dark:text-ink-night font-semibold" numberOfLines={1}>
                     {student.full_name}
                   </Text>
-                  <Text className="text-muted text-xs" numberOfLines={1}>
+                  <Text className="text-muted dark:text-muted-night text-xs" numberOfLines={1}>
                     {student.groups
                       ? `Сейчас в группе ${student.groups.name}`
                       : "Без группы"}
@@ -222,9 +222,9 @@ export default function GroupScreen() {
                 </View>
                 <Pressable
                   onPress={() => handleMove(student.id, groupId)}
-                  className="rounded-full px-3 py-1 bg-primary-soft"
+                  className="rounded-full px-3 py-1 bg-primary-soft dark:bg-primary-soft-night"
                 >
-                  <Text className="text-primary-dark text-xs font-bold">
+                  <Text className="text-primary-dark dark:text-primary-dark-night text-xs font-bold">
                     {student.groups ? "Перевести" : "Добавить"}
                   </Text>
                 </Pressable>
@@ -243,7 +243,7 @@ export default function GroupScreen() {
       {/* Удаление группы — с подтверждением в два шага */}
       {confirmDelete ? (
         <Card className="gap-3">
-          <Text className="text-ink">
+          <Text className="text-ink dark:text-ink-night">
             Удалить группу {group.name}? Студенты останутся в системе, но без группы.
           </Text>
           <View className="flex-row gap-3">

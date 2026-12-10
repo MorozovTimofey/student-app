@@ -46,8 +46,8 @@ export default function AdvisorRisk() {
 
   return (
     <Screen onRefresh={load}>
-      <Text className="text-ink text-3xl font-extrabold">Внимание</Text>
-      <Text className="text-muted -mt-2">
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Внимание</Text>
+      <Text className="text-muted dark:text-muted-night -mt-2">
         Посещаемость ниже {ATTENDANCE_THRESHOLD}% или просроченные задания
       </Text>
 

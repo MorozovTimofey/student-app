@@ -14,7 +14,7 @@ type PersonPickerProps = {
 export function PersonPicker({ label, people, value, onChange, emptyHint }: PersonPickerProps) {
   return (
     <View className="gap-2">
-      <Text className="text-muted font-semibold">{label}</Text>
+      <Text className="text-muted dark:text-muted-night font-semibold">{label}</Text>
       <View className="flex-row flex-wrap gap-2">
         <Chip label="Не назначен" selected={value === null} onPress={() => onChange(null)} />
         {people.map((person) => (
@@ -26,7 +26,7 @@ export function PersonPicker({ label, people, value, onChange, emptyHint }: Pers
           />
         ))}
       </View>
-      {people.length === 0 ? <Text className="text-muted text-xs">{emptyHint}</Text> : null}
+      {people.length === 0 ? <Text className="text-muted dark:text-muted-night text-xs">{emptyHint}</Text> : null}
     </View>
   );
 }

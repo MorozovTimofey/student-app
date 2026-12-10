@@ -61,19 +61,19 @@ export default function EditUserScreen() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-card items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card dark:bg-card-night items-center justify-center self-start"
       >
-        <Icon name="chevron-back" size={22} className="text-ink" />
+        <Icon name="chevron-back" size={22} className="text-ink dark:text-ink-night" />
       </Pressable>
 
       <View className="gap-1">
-        <Text className="text-ink text-3xl font-extrabold">{user.full_name}</Text>
-        <Text className="text-muted">{user.email}</Text>
+        <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">{user.full_name}</Text>
+        <Text className="text-muted dark:text-muted-night">{user.email}</Text>
       </View>
 
       {isMe ? (
         <Card>
-          <Text className="text-muted">
+          <Text className="text-muted dark:text-muted-night">
             Это ваш аккаунт. Свою роль администратора изменить нельзя — иначе
             в системе может не остаться ни одного администратора.
           </Text>

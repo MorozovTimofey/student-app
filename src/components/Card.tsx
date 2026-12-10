@@ -7,11 +7,14 @@ type CardProps = {
   className?: string;
 };
 
-// Карточка мягко появляется при первом показе (анимация только при монтировании)
+// Карточка мягко появляется при первом показе (анимация только при монтировании).
+// Если передан свой фон (bg-…), стандартный белый не добавляем — иначе два фона спорят
 export function Card({ children, className = "" }: CardProps) {
+  const ownBackground = /(^|\s)bg-/.test(className);
+  const background = ownBackground ? "" : "bg-card dark:bg-card-night";
   return (
     <Animated.View entering={FadeIn.duration(220)}>
-      <View className={`bg-card rounded-2xl p-4 ${className}`}>{children}</View>
+      <View className={`${background} rounded-2xl p-4 ${className}`}>{children}</View>
     </Animated.View>
   );
 }

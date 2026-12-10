@@ -63,17 +63,17 @@ export default function NewUserScreen() {
   if (created) {
     return (
       <Screen>
-        <Text className="text-ink text-3xl font-extrabold">Пользователь создан</Text>
-        <Text className="text-muted">
+        <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Пользователь создан</Text>
+        <Text className="text-muted dark:text-muted-night">
           Передайте эти данные для входа. Пароль больше нигде не покажется.
         </Text>
-        <View className="bg-primary-soft rounded-2xl p-4 gap-2">
-          <Text className="text-primary-dark">Почта</Text>
-          <Text className="text-ink text-lg font-bold" selectable>
+        <View className="bg-primary-soft dark:bg-primary-soft-night rounded-2xl p-4 gap-2">
+          <Text className="text-primary-dark dark:text-primary-dark-night">Почта</Text>
+          <Text className="text-ink dark:text-ink-night text-lg font-bold" selectable>
             {email.trim().toLowerCase()}
           </Text>
-          <Text className="text-primary-dark mt-2">Пароль</Text>
-          <Text className="text-ink text-lg font-bold tracking-widest" selectable>
+          <Text className="text-primary-dark dark:text-primary-dark-night mt-2">Пароль</Text>
+          <Text className="text-ink dark:text-ink-night text-lg font-bold tracking-widest" selectable>
             {password}
           </Text>
         </View>
@@ -86,26 +86,26 @@ export default function NewUserScreen() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-card items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card dark:bg-card-night items-center justify-center self-start"
       >
-        <Icon name="chevron-back" size={22} className="text-ink" />
+        <Icon name="chevron-back" size={22} className="text-ink dark:text-ink-night" />
       </Pressable>
 
-      <Text className="text-ink text-3xl font-extrabold">Новый пользователь</Text>
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Новый пользователь</Text>
 
       <View className="gap-2">
-        <Text className="text-muted font-semibold">ФИО</Text>
+        <Text className="text-muted dark:text-muted-night font-semibold">ФИО</Text>
         <TextInput
           value={fullName}
           onChangeText={setFullName}
           placeholder="Фамилия Имя"
           placeholderTextColor="#8C899E"
-          className="bg-card rounded-2xl px-4 py-4 text-ink"
+          className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night"
         />
       </View>
 
       <View className="gap-2">
-        <Text className="text-muted font-semibold">Почта</Text>
+        <Text className="text-muted dark:text-muted-night font-semibold">Почта</Text>
         <TextInput
           value={email}
           onChangeText={setEmail}
@@ -113,24 +113,24 @@ export default function NewUserScreen() {
           placeholderTextColor="#8C899E"
           autoCapitalize="none"
           keyboardType="email-address"
-          className="bg-card rounded-2xl px-4 py-4 text-ink"
+          className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night"
         />
       </View>
 
       <View className="gap-2">
-        <Text className="text-muted font-semibold">Временный пароль</Text>
-        <View className="flex-row items-center bg-card rounded-2xl pl-4 pr-2 gap-2">
+        <Text className="text-muted dark:text-muted-night font-semibold">Временный пароль</Text>
+        <View className="flex-row items-center bg-card dark:bg-card-night rounded-2xl pl-4 pr-2 gap-2">
           <TextInput
             value={password}
             onChangeText={setPassword}
             autoCapitalize="none"
-            className="flex-1 py-4 text-ink tracking-widest"
+            className="flex-1 py-4 text-ink dark:text-ink-night tracking-widest"
           />
           <Pressable
             onPress={() => setPassword(generatePassword())}
-            className="w-10 h-10 rounded-xl bg-bg items-center justify-center"
+            className="w-10 h-10 rounded-xl bg-bg dark:bg-bg-night items-center justify-center"
           >
-            <Icon name="refresh" size={18} className="text-primary" />
+            <Icon name="refresh" size={18} className="text-primary dark:text-primary-night" />
           </Pressable>
         </View>
       </View>

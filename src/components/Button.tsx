@@ -13,16 +13,16 @@ type ButtonProps = {
 };
 
 const boxStyles: Record<Variant, string> = {
-  primary: "bg-primary",
+  primary: "bg-primary dark:bg-primary-night",
   accent: "bg-accent",
-  secondary: "bg-card border border-line",
+  secondary: "bg-card dark:bg-card-night border border-line dark:border-line-night",
   danger: "bg-red-50",
 };
 
 const textStyles: Record<Variant, string> = {
   primary: "text-white",
   accent: "text-on-accent",
-  secondary: "text-ink",
+  secondary: "text-ink dark:text-ink-night",
   danger: "text-red-600",
 };
 

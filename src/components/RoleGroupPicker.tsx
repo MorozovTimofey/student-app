@@ -23,7 +23,7 @@ export function RoleGroupPicker({
   return (
     <>
       <View className="gap-2">
-        <Text className="text-muted font-semibold">Роль</Text>
+        <Text className="text-muted dark:text-muted-night font-semibold">Роль</Text>
         <View className="flex-row flex-wrap gap-2">
           {ROLES.map((item) => (
             <Chip
@@ -39,7 +39,7 @@ export function RoleGroupPicker({
       {/* Группа есть только у студента */}
       {role === "student" ? (
         <View className="gap-2">
-          <Text className="text-muted font-semibold">Группа</Text>
+          <Text className="text-muted dark:text-muted-night font-semibold">Группа</Text>
           <View className="flex-row flex-wrap gap-2">
             <Chip
               label="Без группы"

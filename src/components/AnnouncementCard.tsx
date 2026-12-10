@@ -19,20 +19,20 @@ export function AnnouncementCard({ item, short = false, onDelete }: Announcement
       <View className="flex-row items-center gap-2">
         <Pill label={item.target_name} tone={SCOPE_TONES[item.scope]} />
         <View className="flex-1" />
-        <Text className="text-muted text-xs">{formatChatTime(item.created_at)}</Text>
+        <Text className="text-muted dark:text-muted-night text-xs">{formatChatTime(item.created_at)}</Text>
         {onDelete ? (
           <Pressable onPress={onDelete} hitSlop={8}>
-            <Icon name="trash-outline" size={16} className="text-muted" />
+            <Icon name="trash-outline" size={16} className="text-muted dark:text-muted-night" />
           </Pressable>
         ) : null}
       </View>
-      <Text className="text-ink text-lg font-bold">{item.title}</Text>
+      <Text className="text-ink dark:text-ink-night text-lg font-bold">{item.title}</Text>
       {item.body ? (
-        <Text className="text-ink" numberOfLines={short ? 3 : undefined}>
+        <Text className="text-ink dark:text-ink-night" numberOfLines={short ? 3 : undefined}>
           {item.body}
         </Text>
       ) : null}
-      <Text className="text-muted text-xs">{item.author_name}</Text>
+      <Text className="text-muted dark:text-muted-night text-xs">{item.author_name}</Text>
     </Card>
   );
 }

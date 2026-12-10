@@ -33,6 +33,7 @@ function RootNavigator() {
           <Stack.Screen name="attendance/scan" />
           <Stack.Screen name="attendance/success" />
           <Stack.Screen name="attendance/code" />
+          <Stack.Screen name="grades" />
         </Stack.Protected>
 
         {/* Преподаватель */}
@@ -70,6 +71,7 @@ function RootNavigator() {
         <Stack.Protected guard={role === "student" || role === "teacher"}>
           <Stack.Screen name="lesson/[id]" />
           <Stack.Screen name="assignment/[id]" />
+          <Stack.Screen name="course/[id]" />
         </Stack.Protected>
 
         {/* Чат: все, кроме администратора */}
@@ -86,7 +88,6 @@ function RootNavigator() {
         {/* Всем вошедшим */}
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="settings" />
-          <Stack.Screen name="announcements/all" />
         </Stack.Protected>
       </Stack>
     </>

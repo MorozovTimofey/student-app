@@ -23,9 +23,9 @@ const THEMES: { value: ThemePreference; label: string }[] = [
 // Небольшая строка «Подпись — значение» внутри карточки
 function InfoRow({ label, value, first }: { label: string; value: string; first?: boolean }) {
   return (
-    <View className={`flex-row justify-between py-3 gap-4 ${first ? "" : "border-t border-line"}`}>
-      <Text className="text-muted">{label}</Text>
-      <Text className="text-ink font-semibold flex-1 text-right" numberOfLines={1}>
+    <View className={`flex-row justify-between py-3 gap-4 ${first ? "" : "border-t border-line dark:border-line-night"}`}>
+      <Text className="text-muted dark:text-muted-night">{label}</Text>
+      <Text className="text-ink dark:text-ink-night font-semibold flex-1 text-right" numberOfLines={1}>
         {value}
       </Text>
     </View>
@@ -117,14 +117,14 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <BackButton />
-      <Text className="text-ink text-3xl font-extrabold">Настройки</Text>
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Настройки</Text>
 
       {/* Аватар */}
       <View className="items-center gap-3">
         <Avatar name={profile.full_name} path={profile.avatar_path} size={96} />
         <View className="flex-row gap-4">
           <Pressable onPress={handleAvatar} disabled={busy !== null}>
-            <Text className="text-primary font-semibold">
+            <Text className="text-primary dark:text-primary-night font-semibold">
               {busy === "avatar" ? "Загрузка…" : "Сменить фото"}
             </Text>
           </Pressable>
@@ -144,11 +144,11 @@ export default function SettingsScreen() {
 
       {/* Имя */}
       <View className="gap-2">
-        <Text className="text-muted font-semibold">Имя</Text>
+        <Text className="text-muted dark:text-muted-night font-semibold">Имя</Text>
         <TextInput
           value={fullName}
           onChangeText={setFullName}
-          className="bg-card rounded-2xl px-4 py-4 text-ink"
+          className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night"
         />
       </View>
       <Button
@@ -167,7 +167,7 @@ export default function SettingsScreen() {
       </Card>
 
       {/* Тема */}
-      <Text className="text-ink text-xl font-extrabold mt-2">Оформление</Text>
+      <Text className="text-ink dark:text-ink-night text-xl font-extrabold mt-2">Оформление</Text>
       <View className="flex-row flex-wrap gap-2">
         {THEMES.map((item) => (
           <Chip
@@ -180,7 +180,7 @@ export default function SettingsScreen() {
       </View>
 
       {/* Пароль */}
-      <Text className="text-ink text-xl font-extrabold mt-2">Пароль</Text>
+      <Text className="text-ink dark:text-ink-night text-xl font-extrabold mt-2">Пароль</Text>
       <TextInput
         value={password}
         onChangeText={setPassword}
@@ -188,7 +188,7 @@ export default function SettingsScreen() {
         placeholderTextColor="#8C899E"
         secureTextEntry
         autoCapitalize="none"
-        className="bg-card rounded-2xl px-4 py-4 text-ink"
+        className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night"
       />
       <TextInput
         value={password2}
@@ -197,7 +197,7 @@ export default function SettingsScreen() {
         placeholderTextColor="#8C899E"
         secureTextEntry
         autoCapitalize="none"
-        className="bg-card rounded-2xl px-4 py-4 text-ink"
+        className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night"
       />
       <Button
         title="Сменить пароль"
@@ -208,13 +208,13 @@ export default function SettingsScreen() {
       />
 
       {/* О приложении */}
-      <Text className="text-ink text-xl font-extrabold mt-2">О приложении</Text>
+      <Text className="text-ink dark:text-ink-night text-xl font-extrabold mt-2">О приложении</Text>
       <Card className="py-1">
         <InfoRow first label="Версия" value={Constants.expoConfig?.version ?? "—"} />
         <InfoRow label="Автор" value="Морозов Тимофей, ИС242(3)" />
         <InfoRow label="Университет" value="«Туран», ВШ ИТ" />
       </Card>
-      <Text className="text-muted text-xs text-center">
+      <Text className="text-muted dark:text-muted-night text-xs text-center">
         Дипломный проект: мобильное приложение для взаимодействия студентов,
         преподавателей и эдвайзеров
       </Text>
@@ -227,6 +227,9 @@ export default function SettingsScreen() {
         onPress={() => run("all", signOutEverywhere, "")}
         loading={busy === "all"}
       />
+      <Text className="text-muted dark:text-muted-night text-xs text-center">
+        Другие устройства выйдут в течение минуты или сразу, когда их откроют
+      </Text>
     </Screen>
   );
 }

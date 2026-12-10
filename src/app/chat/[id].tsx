@@ -15,14 +15,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   Text,
   TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useKeyboardHeight } from "@/lib/useKeyboardHeight";
 
 export default function ConversationScreen() {
   const { id, title, kind } = useLocalSearchParams<{ id: string; title: string; kind: string }>();
@@ -33,6 +32,7 @@ export default function ConversationScreen() {
   const { colors } = useTheme();
   const { refresh: refreshUnread } = useUnread();
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
 
   const [messages, setMessages] = useState<Message[] | null>(null); // по возрастанию времени
   const [members, setMembers] = useState<ChatMember[]>([]);
@@ -173,7 +173,7 @@ export default function ConversationScreen() {
     return (
       <View>
         {newDay ? (
-          <Text className="text-muted text-xs text-center my-3">
+          <Text className="text-muted dark:text-muted-night text-xs text-center my-3">
             {formatChatDay(item.created_at)}
           </Text>
         ) : null}
@@ -187,11 +187,11 @@ export default function ConversationScreen() {
           ) : null}
           <View
             className={`max-w-[78%] rounded-2xl px-3.5 py-2 gap-1 ${
-              mine ? "bg-primary rounded-br-md" : "bg-card rounded-bl-md"
+              mine ? "bg-primary dark:bg-primary-night rounded-br-md" : "bg-card dark:bg-card-night rounded-bl-md"
             }`}
           >
             {showAuthor ? (
-              <Text className="text-primary text-xs font-bold">
+              <Text className="text-primary dark:text-primary-night text-xs font-bold">
                 {author?.full_name ?? "Бывший участник"}
               </Text>
             ) : null}
@@ -199,16 +199,16 @@ export default function ConversationScreen() {
               <Pressable
                 onPress={() => openFile(item.file_path!).catch((e) => setError(getErrorMessage(e)))}
                 className={`flex-row items-center gap-2 rounded-xl px-2.5 py-2 ${
-                  mine ? "bg-white/15" : "bg-bg"
+                  mine ? "bg-white/15" : "bg-bg dark:bg-bg-night"
                 }`}
               >
                 <Icon
                   name="document-attach-outline"
                   size={18}
-                  className={mine ? "text-white" : "text-primary"}
+                  className={mine ? "text-white" : "text-primary dark:text-primary-night"}
                 />
                 <Text
-                  className={`flex-shrink font-semibold ${mine ? "text-white" : "text-ink"}`}
+                  className={`flex-shrink font-semibold ${mine ? "text-white" : "text-ink dark:text-ink-night"}`}
                   numberOfLines={1}
                 >
                   {item.file_name ?? "Файл"}
@@ -216,10 +216,10 @@ export default function ConversationScreen() {
               </Pressable>
             ) : null}
             {item.body ? (
-              <Text className={mine ? "text-white" : "text-ink"}>{item.body}</Text>
+              <Text className={mine ? "text-white" : "text-ink dark:text-ink-night"}>{item.body}</Text>
             ) : null}
             <View className="flex-row items-center justify-end gap-1">
-              <Text className={`text-[10px] ${mine ? "text-white/70" : "text-muted"}`}>
+              <Text className={`text-[10px] ${mine ? "text-white/70" : "text-muted dark:text-muted-night"}`}>
                 {formatTime(item.created_at)}
               </Text>
               {mine ? (
@@ -239,22 +239,19 @@ export default function ConversationScreen() {
   const memberCount = members.length;
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-bg"
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
+    <View className="flex-1 bg-bg dark:bg-bg-night">
       {/* Шапка */}
       <View
-        className="flex-row items-center gap-3 px-5 pb-3 bg-bg border-b border-line"
+        className="flex-row items-center gap-3 px-5 pb-3 bg-bg dark:bg-bg-night border-b border-line dark:border-line-night"
         style={{ paddingTop: insets.top + 8 }}
       >
         <BackButton />
         <View className="flex-1">
-          <Text className="text-ink text-lg font-extrabold" numberOfLines={1}>
+          <Text className="text-ink dark:text-ink-night text-lg font-extrabold" numberOfLines={1}>
             {title}
           </Text>
           {!isDirect && memberCount > 0 ? (
-            <Text className="text-muted text-xs">
+            <Text className="text-muted dark:text-muted-night text-xs">
               {memberCount} {plural(memberCount, ["участник", "участника", "участников"])}
             </Text>
           ) : null}
@@ -266,6 +263,12 @@ export default function ConversationScreen() {
         <View className="flex-1 items-center justify-center">
           {error ? <Text className="text-red-600 px-5">{error}</Text> : <ActivityIndicator />}
         </View>
+      ) : data.length === 0 ? (
+        // Пустой диалог — обычный блок, а не перевёрнутый список
+        // (в перевёрнутом списке текст на телефоне отображался вверх ногами)
+        <View className="flex-1 items-center justify-center">
+          <Text className="text-muted dark:text-muted-night">Напишите первое сообщение</Text>
+        </View>
       ) : (
         <FlatList
           inverted
@@ -276,23 +279,18 @@ export default function ConversationScreen() {
           onEndReached={loadOlder}
           onEndReachedThreshold={0.3}
           ListFooterComponent={loadingMore ? <ActivityIndicator className="my-3" /> : undefined}
-          ListEmptyComponent={
-            <Text className="text-muted text-center my-10" style={{ transform: [{ scaleY: -1 }] }}>
-              Напишите первое сообщение
-            </Text>
-          }
         />
       )}
 
       {/* Выбранный файл и ошибка */}
       {file ? (
-        <View className="flex-row items-center gap-2 mx-4 mb-2 bg-primary-soft rounded-xl px-3 py-2">
-          <Icon name="document-attach-outline" size={16} className="text-primary-dark" />
-          <Text className="flex-1 text-primary-dark font-semibold" numberOfLines={1}>
+        <View className="flex-row items-center gap-2 mx-4 mb-2 bg-primary-soft dark:bg-primary-soft-night rounded-xl px-3 py-2">
+          <Icon name="document-attach-outline" size={16} className="text-primary-dark dark:text-primary-dark-night" />
+          <Text className="flex-1 text-primary-dark dark:text-primary-dark-night font-semibold" numberOfLines={1}>
             {file.name}
           </Text>
           <Pressable onPress={() => setFile(null)} hitSlop={8}>
-            <Icon name="close" size={16} className="text-primary-dark" />
+            <Icon name="close" size={16} className="text-primary-dark dark:text-primary-dark-night" />
           </Pressable>
         </View>
       ) : null}
@@ -302,14 +300,15 @@ export default function ConversationScreen() {
 
       {/* Поле ввода */}
       <View
-        className="flex-row items-end gap-2 px-4 pt-2 bg-card border-t border-line"
-        style={{ paddingBottom: insets.bottom + 8 }}
+        className="flex-row items-end gap-2 px-4 pt-2 bg-card dark:bg-card-night border-t border-line dark:border-line-night"
+        // клавиатура открыта — поднимаем поле ввода над ней
+        style={{ paddingBottom: (keyboardHeight > 0 ? keyboardHeight : insets.bottom) + 8 }}
       >
         <Pressable
           onPress={handleAttach}
-          className="w-11 h-11 rounded-2xl bg-bg items-center justify-center"
+          className="w-11 h-11 rounded-2xl bg-bg dark:bg-bg-night items-center justify-center"
         >
-          <Icon name="attach" size={22} className="text-muted" />
+          <Icon name="attach" size={22} className="text-muted dark:text-muted-night" />
         </Pressable>
         <TextInput
           value={text}
@@ -318,13 +317,13 @@ export default function ConversationScreen() {
           placeholderTextColor={colors.placeholder}
           multiline
           maxLength={4000}
-          className="flex-1 bg-bg rounded-2xl px-4 py-3 text-ink max-h-32"
+          className="flex-1 bg-bg dark:bg-bg-night rounded-2xl px-4 py-3 text-ink dark:text-ink-night max-h-32"
         />
         <Pressable
           onPress={handleSend}
           disabled={sending || (!text.trim() && !file)}
           className={`w-11 h-11 rounded-2xl items-center justify-center ${
-            text.trim() || file ? "bg-primary" : "bg-line"
+            text.trim() || file ? "bg-primary dark:bg-primary-night" : "bg-line dark:bg-line-night"
           }`}
         >
           {sending ? (
@@ -334,6 +333,6 @@ export default function ConversationScreen() {
           )}
         </Pressable>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }

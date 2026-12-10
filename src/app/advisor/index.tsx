@@ -115,7 +115,7 @@ export default function AdvisorHome() {
           />
         </View>
 
-        <Text className="text-ink text-xl font-extrabold mt-2">
+        <Text className="text-ink dark:text-ink-night text-xl font-extrabold mt-2">
           {rows.length} {plural(rows.length, ["студент", "студента", "студентов"])}
         </Text>
 

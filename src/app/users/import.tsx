@@ -118,8 +118,8 @@ export default function ImportUsersScreen() {
     return (
       <Screen>
         <BackButton />
-        <Text className="text-ink text-3xl font-extrabold">Готово</Text>
-        <Text className="text-muted -mt-2">
+        <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Готово</Text>
+        <Text className="text-muted dark:text-muted-night -mt-2">
           Создано {ok} из {results.length}. Пароли показываются один раз — сохраните список.
         </Text>
         <Button title="Поделиться списком паролей" onPress={shareResults} disabled={ok === 0} />
@@ -127,7 +127,7 @@ export default function ImportUsersScreen() {
           {results.map((r, index) => (
             <View
               key={r.email}
-              className={`flex-row items-center gap-3 py-3 ${index > 0 ? "border-t border-line" : ""}`}
+              className={`flex-row items-center gap-3 py-3 ${index > 0 ? "border-t border-line dark:border-line-night" : ""}`}
             >
               <Icon
                 name={r.error ? "close-circle" : "checkmark-circle"}
@@ -135,10 +135,10 @@ export default function ImportUsersScreen() {
                 className={r.error ? "text-red-600" : "text-green-600"}
               />
               <View className="flex-1">
-                <Text className="text-ink font-semibold" numberOfLines={1}>
+                <Text className="text-ink dark:text-ink-night font-semibold" numberOfLines={1}>
                   {r.fullName}
                 </Text>
-                <Text className="text-muted text-xs" numberOfLines={2}>
+                <Text className="text-muted dark:text-muted-night text-xs" numberOfLines={2}>
                   {r.error ?? `${r.email} · пароль ${r.password}`}
                 </Text>
               </View>
@@ -160,14 +160,14 @@ export default function ImportUsersScreen() {
   return (
     <Screen>
       <BackButton />
-      <Text className="text-ink text-3xl font-extrabold">Импорт из CSV</Text>
-      <Text className="text-muted -mt-2">
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Импорт из CSV</Text>
+      <Text className="text-muted dark:text-muted-night -mt-2">
         Каждая строка: ФИО; почта; группа. Можно скопировать столбцы прямо из Excel и
         заменить табуляцию на «;».
       </Text>
 
       <View className="gap-2">
-        <Text className="text-muted font-semibold">Роль для всех</Text>
+        <Text className="text-muted dark:text-muted-night font-semibold">Роль для всех</Text>
         <View className="flex-row flex-wrap gap-2">
           {ROLES.map((item) => (
             <Chip
@@ -188,12 +188,12 @@ export default function ImportUsersScreen() {
         multiline
         autoCapitalize="none"
         textAlignVertical="top"
-        className="bg-card rounded-2xl px-4 py-4 text-ink min-h-40"
+        className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night min-h-40"
       />
 
       {rows.length > 0 ? (
         <Card className="gap-2">
-          <Text className="text-ink font-bold">
+          <Text className="text-ink dark:text-ink-night font-bold">
             Готово к импорту: {valid.length}
             {invalid.length > 0 ? ` · с ошибками: ${invalid.length}` : ""}
           </Text>

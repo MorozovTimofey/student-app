@@ -17,8 +17,8 @@ export function HomeHeader({ title, greeting = true }: HomeHeaderProps) {
   return (
     <View className="flex-row items-center gap-3">
       <View className="flex-1">
-        {greeting ? <Text className="text-muted">Привет, {firstName}</Text> : null}
-        <Text className="text-ink text-3xl font-extrabold" numberOfLines={1}>
+        {greeting ? <Text className="text-muted dark:text-muted-night">Привет, {firstName}</Text> : null}
+        <Text className="text-ink dark:text-ink-night text-3xl font-extrabold" numberOfLines={1}>
           {title}
         </Text>
       </View>

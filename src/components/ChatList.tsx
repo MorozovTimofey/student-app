@@ -58,11 +58,11 @@ export function ChatList() {
   return (
     <Screen onRefresh={load}>
       <View className="flex-row items-center justify-between">
-        <Text className="text-ink text-3xl font-extrabold">Сообщения</Text>
+        <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Сообщения</Text>
         {profile?.role !== "admin" ? (
           <Pressable
             onPress={() => router.push("/chat/new")}
-            className="w-11 h-11 rounded-2xl bg-primary items-center justify-center"
+            className="w-11 h-11 rounded-2xl bg-primary dark:bg-primary-night items-center justify-center"
           >
             <Icon name="create-outline" size={20} className="text-white" />
           </Pressable>
@@ -89,7 +89,7 @@ export function ChatList() {
                   params: { id: String(row.id), title: row.title, kind: row.kind },
                 })
               }
-              className={`flex-row items-center gap-3 py-3 ${index > 0 ? "border-t border-line" : ""}`}
+              className={`flex-row items-center gap-3 py-3 ${index > 0 ? "border-t border-line dark:border-line-night" : ""}`}
             >
               {row.kind === "direct" ? (
                 <Avatar name={row.title} />
@@ -98,22 +98,22 @@ export function ChatList() {
               )}
               <View className="flex-1 gap-0.5">
                 <View className="flex-row items-center gap-2">
-                  <Text className="text-ink font-bold flex-1" numberOfLines={1}>
+                  <Text className="text-ink dark:text-ink-night font-bold flex-1" numberOfLines={1}>
                     {row.title}
                   </Text>
                   {row.last_at ? (
-                    <Text className="text-muted text-xs">{formatChatTime(row.last_at)}</Text>
+                    <Text className="text-muted dark:text-muted-night text-xs">{formatChatTime(row.last_at)}</Text>
                   ) : null}
                 </View>
                 <View className="flex-row items-center gap-2">
                   <Text
-                    className={`flex-1 text-sm ${row.unread > 0 ? "text-ink font-semibold" : "text-muted"}`}
+                    className={`flex-1 text-sm ${row.unread > 0 ? "text-ink dark:text-ink-night font-semibold" : "text-muted dark:text-muted-night"}`}
                     numberOfLines={1}
                   >
                     {preview(row)}
                   </Text>
                   {row.unread > 0 ? (
-                    <View className="min-w-5 h-5 px-1.5 rounded-full bg-primary items-center justify-center">
+                    <View className="min-w-5 h-5 px-1.5 rounded-full bg-primary dark:bg-primary-night items-center justify-center">
                       <Text className="text-white text-xs font-bold">
                         {row.unread > 99 ? "99+" : row.unread}
                       </Text>

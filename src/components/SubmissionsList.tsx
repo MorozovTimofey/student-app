@@ -39,8 +39,8 @@ export function SubmissionsList({
   return (
     <View className="gap-3">
       <View className="flex-row justify-between items-center">
-        <Text className="text-ink text-xl font-extrabold">Сданные работы</Text>
-        <Text className="text-ink text-xl font-extrabold">
+        <Text className="text-ink dark:text-ink-night text-xl font-extrabold">Сданные работы</Text>
+        <Text className="text-ink dark:text-ink-night text-xl font-extrabold">
           {submittedCount} из {rows.length}
         </Text>
       </View>
@@ -84,23 +84,23 @@ export function SubmissionsList({
                   },
                 });
               }}
-              className={`py-3 gap-2 ${index > 0 ? "border-t border-line" : ""}`}
+              className={`py-3 gap-2 ${index > 0 ? "border-t border-line dark:border-line-night" : ""}`}
             >
               <View className="flex-row justify-between items-center gap-2">
                 <Text
-                  className="text-ink font-semibold flex-1"
+                  className="text-ink dark:text-ink-night font-semibold flex-1"
                   numberOfLines={1}
                 >
                   {row.full_name}
                 </Text>
                 <Pill label={status.label} tone={status.tone} />
                 {row.submitted_at ? (
-                  <Icon name="chevron-forward" size={18} className="text-muted" />
+                  <Icon name="chevron-forward" size={18} className="text-muted dark:text-muted-night" />
                 ) : null}
               </View>
 
               {row.comment ? (
-                <Text className="text-muted" numberOfLines={3}>
+                <Text className="text-muted dark:text-muted-night" numberOfLines={3}>
                   {row.comment}
                 </Text>
               ) : null}

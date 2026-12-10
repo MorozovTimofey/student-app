@@ -8,6 +8,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { AppState } from "react-native";
 import { supabase } from "./supabase";
 
 type AuthState = {
@@ -55,7 +56,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     else setProfile(data as unknown as Profile);
   }, [userId]);
 
-  // 3. Когда пользователь сменился — загружаем его профиль
+  // 3. Сессию могли закрыть с другого устройства («Выйти на всех устройствах»).
+  //    Токен на этом телефоне ещё живёт до часа, поэтому спрашиваем сервер сами:
+  //    при возвращении в приложение и раз в минуту. Сервер ответил «сессии нет» — выходим.
+  useEffect(() => {
+    if (!userId) return;
+
+    async function check() {
+      const { error } = await supabase.auth.getUser();
+      // 401/403 — сессия отозвана; ошибки сети (нет статуса) не считаем
+      if (error && (error.status === 401 || error.status === 403)) {
+        await supabase.auth.signOut({ scope: "local" });
+      }
+    }
+
+    const timer = setInterval(check, 60_000);
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") check();
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [userId]);
+
+  // 4. Когда пользователь сменился — загружаем его профиль
   useEffect(() => {
     setProfile(null);
     refreshProfile();

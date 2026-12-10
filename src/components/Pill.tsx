@@ -8,21 +8,21 @@ type PillProps = {
 };
 
 const boxStyles: Record<Tone, string> = {
-  primary: "bg-primary-soft",
+  primary: "bg-primary-soft dark:bg-primary-soft-night",
   accent: "bg-accent",
   success: "bg-green-100",
   warning: "bg-orange-100",
   danger: "bg-red-100",
-  neutral: "bg-bg",
+  neutral: "bg-bg dark:bg-bg-night",
 };
 
 const textStyles: Record<Tone, string> = {
-  primary: "text-primary-dark",
+  primary: "text-primary-dark dark:text-primary-dark-night",
   accent: "text-on-accent",
   success: "text-green-800",
   warning: "text-orange-800",
   danger: "text-red-700",
-  neutral: "text-muted",
+  neutral: "text-muted dark:text-muted-night",
 };
 
 export function Pill({ label, tone = "neutral" }: PillProps) {

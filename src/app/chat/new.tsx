@@ -58,16 +58,16 @@ export default function NewChatScreen() {
   return (
     <Screen>
       <BackButton />
-      <Text className="text-ink text-3xl font-extrabold">Новый диалог</Text>
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Новый диалог</Text>
 
-      <View className="flex-row items-center bg-card rounded-2xl px-4 gap-3">
-        <Icon name="search-outline" size={18} className="text-muted" />
+      <View className="flex-row items-center bg-card dark:bg-card-night rounded-2xl px-4 gap-3">
+        <Icon name="search-outline" size={18} className="text-muted dark:text-muted-night" />
         <TextInput
           value={search}
           onChangeText={setSearch}
           placeholder="Имя, группа или дисциплина"
           placeholderTextColor="#8C899E"
-          className="flex-1 py-4 text-ink"
+          className="flex-1 py-4 text-ink dark:text-ink-night"
         />
       </View>
 
@@ -87,14 +87,14 @@ export default function NewChatScreen() {
               key={contact.user_id}
               onPress={() => open(contact)}
               disabled={opening !== null}
-              className={`flex-row items-center gap-3 py-3 ${index > 0 ? "border-t border-line" : ""}`}
+              className={`flex-row items-center gap-3 py-3 ${index > 0 ? "border-t border-line dark:border-line-night" : ""}`}
             >
               <Avatar name={contact.full_name} />
               <View className="flex-1">
-                <Text className="text-ink font-bold" numberOfLines={1}>
+                <Text className="text-ink dark:text-ink-night font-bold" numberOfLines={1}>
                   {contact.full_name}
                 </Text>
-                <Text className="text-muted text-xs" numberOfLines={1}>
+                <Text className="text-muted dark:text-muted-night text-xs" numberOfLines={1}>
                   {ROLE_NAMES[contact.role]}
                   {contact.note ? ` · ${contact.note}` : ""}
                 </Text>
@@ -102,7 +102,7 @@ export default function NewChatScreen() {
               {opening === contact.user_id ? (
                 <ActivityIndicator />
               ) : (
-                <Icon name="chatbubble-outline" size={18} className="text-primary" />
+                <Icon name="chatbubble-outline" size={18} className="text-primary dark:text-primary-night" />
               )}
             </Pressable>
           ))}

@@ -80,8 +80,8 @@ export function AttendanceRoster({ lessonId }: AttendanceRosterProps) {
   return (
     <View className="gap-3">
       <View className="flex-row justify-between items-center">
-        <Text className="text-ink text-xl font-extrabold">Отметились</Text>
-        <Text className="text-ink text-xl font-extrabold">
+        <Text className="text-ink dark:text-ink-night text-xl font-extrabold">Отметились</Text>
+        <Text className="text-ink dark:text-ink-night text-xl font-extrabold">
           {markedCount} из {rows.length}
         </Text>
       </View>
@@ -91,10 +91,10 @@ export function AttendanceRoster({ lessonId }: AttendanceRosterProps) {
           <View
             key={row.student_id}
             className={`flex-row items-center justify-between py-3 gap-3 ${
-              index > 0 ? "border-t border-line" : ""
+              index > 0 ? "border-t border-line dark:border-line-night" : ""
             }`}
           >
-            <Text className="text-ink font-semibold flex-1" numberOfLines={1}>
+            <Text className="text-ink dark:text-ink-night font-semibold flex-1" numberOfLines={1}>
               {row.full_name}
             </Text>
 
@@ -106,17 +106,17 @@ export function AttendanceRoster({ lessonId }: AttendanceRosterProps) {
                 />
                 <Pressable
                   onPress={() => handleUnmark(row.student_id)}
-                  className="w-6 h-6 rounded-full bg-bg items-center justify-center"
+                  className="w-6 h-6 rounded-full bg-bg dark:bg-bg-night items-center justify-center"
                 >
-                  <Icon name="close" size={14} className="text-muted" />
+                  <Icon name="close" size={14} className="text-muted dark:text-muted-night" />
                 </Pressable>
               </View>
             ) : (
               <Pressable
                 onPress={() => handleManual(row.student_id)}
-                className="rounded-full px-3 py-1 bg-primary-soft"
+                className="rounded-full px-3 py-1 bg-primary-soft dark:bg-primary-soft-night"
               >
-                <Text className="text-primary-dark text-xs font-bold">
+                <Text className="text-primary-dark dark:text-primary-dark-night text-xs font-bold">
                   Отметить
                 </Text>
               </Pressable>

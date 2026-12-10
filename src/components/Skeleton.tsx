@@ -37,7 +37,7 @@ export function SkeletonList({ count = 3 }: { count?: number }) {
   return (
     <View className="gap-4">
       {Array.from({ length: count }, (_, i) => (
-        <View key={i} className="bg-card rounded-2xl p-4 gap-3">
+        <View key={i} className="bg-card dark:bg-card-night rounded-2xl p-4 gap-3">
           <Skeleton height={18} width="60%" />
           <Skeleton height={12} width="90%" />
           <Skeleton height={12} width="40%" />

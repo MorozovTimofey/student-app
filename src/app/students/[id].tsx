@@ -71,8 +71,8 @@ export default function StudentCardScreen() {
       <BackButton />
 
       <View className="gap-1">
-        <Text className="text-ink text-3xl font-extrabold">{student.full_name}</Text>
-        <Text className="text-muted">
+        <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">{student.full_name}</Text>
+        <Text className="text-muted dark:text-muted-night">
           {student.groups?.name ?? "Без группы"}
           {student.email ? ` · ${student.email}` : ""}
         </Text>
@@ -119,10 +119,10 @@ export default function StudentCardScreen() {
       ) : null}
 
       {/* По дисциплинам */}
-      <Text className="text-ink text-xl font-extrabold mt-2">Дисциплины</Text>
+      <Text className="text-ink dark:text-ink-night text-xl font-extrabold mt-2">Дисциплины</Text>
       {courses.length === 0 ? (
         <Card>
-          <Text className="text-muted text-center">Студент не записан ни на одну дисциплину</Text>
+          <Text className="text-muted dark:text-muted-night text-center">Студент не записан ни на одну дисциплину</Text>
         </Card>
       ) : (
         courses.map((course) => {
@@ -131,16 +131,16 @@ export default function StudentCardScreen() {
           return (
             <Card key={course.course_id} className="gap-3">
               <View className="gap-1">
-                <Text className="text-ink text-lg font-bold">{course.course_title}</Text>
-                <Text className="text-muted text-xs">
+                <Text className="text-ink dark:text-ink-night text-lg font-bold">{course.course_title}</Text>
+                <Text className="text-muted dark:text-muted-night text-xs">
                   {course.teacher_name ?? "Преподаватель не назначен"}
                 </Text>
               </View>
 
               <View className="gap-2">
                 <View className="flex-row justify-between">
-                  <Text className="text-muted">Посещаемость</Text>
-                  <Text className="text-ink font-semibold">
+                  <Text className="text-muted dark:text-muted-night">Посещаемость</Text>
+                  <Text className="text-ink dark:text-ink-night font-semibold">
                     {course.lessons_total > 0
                       ? `${course.lessons_attended} из ${course.lessons_total} · ${course.attendance_pct}%`
                       : "пар ещё не было"}
@@ -150,8 +150,8 @@ export default function StudentCardScreen() {
               </View>
 
               <View className="flex-row justify-between">
-                <Text className="text-muted">Средний балл</Text>
-                <Text className="text-ink font-semibold">
+                <Text className="text-muted dark:text-muted-night">Средний балл</Text>
+                <Text className="text-ink dark:text-ink-night font-semibold">
                   {course.avg_score_pct !== null ? `${course.avg_score_pct}%` : "нет оценок"}
                 </Text>
               </View>
@@ -170,15 +170,15 @@ export default function StudentCardScreen() {
       {/* Долги */}
       {debts.length > 0 ? (
         <>
-          <Text className="text-ink text-xl font-extrabold mt-2">Долги</Text>
+          <Text className="text-ink dark:text-ink-night text-xl font-extrabold mt-2">Долги</Text>
           <Card className="py-1">
             {debts.map((item, index) => (
               <View
                 key={item.assignment_id}
-                className={`py-3 gap-1 ${index > 0 ? "border-t border-line" : ""}`}
+                className={`py-3 gap-1 ${index > 0 ? "border-t border-line dark:border-line-night" : ""}`}
               >
-                <Text className="text-ink font-semibold">{item.title}</Text>
-                <Text className="text-muted text-xs">
+                <Text className="text-ink dark:text-ink-night font-semibold">{item.title}</Text>
+                <Text className="text-muted dark:text-muted-night text-xs">
                   {item.course_title} · срок был {formatDue(item.due_at)}
                 </Text>
               </View>
@@ -188,10 +188,10 @@ export default function StudentCardScreen() {
       ) : null}
 
       {/* Оценки */}
-      <Text className="text-ink text-xl font-extrabold mt-2">Оценки</Text>
+      <Text className="text-ink dark:text-ink-night text-xl font-extrabold mt-2">Оценки</Text>
       {grades.length === 0 ? (
         <Card>
-          <Text className="text-muted text-center">Оценок пока нет</Text>
+          <Text className="text-muted dark:text-muted-night text-center">Оценок пока нет</Text>
         </Card>
       ) : (
         <Card className="py-1">
@@ -199,16 +199,16 @@ export default function StudentCardScreen() {
             <View
               key={item.assignment_id}
               className={`flex-row items-center py-3 gap-3 ${
-                index > 0 ? "border-t border-line" : ""
+                index > 0 ? "border-t border-line dark:border-line-night" : ""
               }`}
             >
               <View className="flex-1">
-                <Text className="text-ink font-semibold" numberOfLines={1}>
+                <Text className="text-ink dark:text-ink-night font-semibold" numberOfLines={1}>
                   {item.title}
                 </Text>
-                <Text className="text-muted text-xs">{item.course_title}</Text>
+                <Text className="text-muted dark:text-muted-night text-xs">{item.course_title}</Text>
               </View>
-              <Text className="text-ink font-bold">
+              <Text className="text-ink dark:text-ink-night font-bold">
                 {item.final_score} / {item.max_score}
               </Text>
             </View>

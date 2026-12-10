@@ -10,7 +10,7 @@ import { getTeacherCourses } from "@/lib/api/courses";
 import { useAuth } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/errors";
 import { Announcement } from "@/types";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Text, TextInput, View } from "react-native";
 
@@ -19,6 +19,8 @@ type Target = { scope: Announcement["scope"]; id: number | null; label: string }
 
 export default function NewAnnouncementScreen() {
   const { profile } = useAuth();
+  // Открыли со страницы дисциплины — она выбрана заранее
+  const { courseId } = useLocalSearchParams<{ courseId?: string }>();
   const [targets, setTargets] = useState<Target[] | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
   const [title, setTitle] = useState("");
@@ -48,10 +50,13 @@ export default function NewAnnouncementScreen() {
     loadTargets()
       .then((loaded) => {
         setTargets(loaded);
-        setTarget(loaded[0] ?? null);
+        const preset = courseId
+          ? loaded.find((t) => t.scope === "course" && t.id === Number(courseId))
+          : undefined;
+        setTarget(preset ?? loaded[0] ?? null);
       })
       .catch((e) => setError(getErrorMessage(e)));
-  }, [profile]);
+  }, [profile, courseId]);
 
   async function handlePublish() {
     if (!target) {
@@ -77,14 +82,14 @@ export default function NewAnnouncementScreen() {
   return (
     <Screen>
       <BackButton />
-      <Text className="text-ink text-3xl font-extrabold">Новое объявление</Text>
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Новое объявление</Text>
 
       <View className="gap-2">
-        <Text className="text-muted font-semibold">Кому</Text>
+        <Text className="text-muted dark:text-muted-night font-semibold">Кому</Text>
         {targets === null ? (
           <ActivityIndicator />
         ) : targets.length === 0 ? (
-          <Text className="text-muted">Нет групп или дисциплин, которым можно написать</Text>
+          <Text className="text-muted dark:text-muted-night">Нет групп или дисциплин, которым можно написать</Text>
         ) : (
           <View className="flex-row flex-wrap gap-2">
             {targets.map((item) => (
@@ -100,18 +105,18 @@ export default function NewAnnouncementScreen() {
       </View>
 
       <View className="gap-2">
-        <Text className="text-muted font-semibold">Заголовок</Text>
+        <Text className="text-muted dark:text-muted-night font-semibold">Заголовок</Text>
         <TextInput
           value={title}
           onChangeText={setTitle}
           placeholder="Например: Перенос пары в пятницу"
           placeholderTextColor="#8C899E"
-          className="bg-card rounded-2xl px-4 py-4 text-ink"
+          className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night"
         />
       </View>
 
       <View className="gap-2">
-        <Text className="text-muted font-semibold">Текст</Text>
+        <Text className="text-muted dark:text-muted-night font-semibold">Текст</Text>
         <TextInput
           value={body}
           onChangeText={setBody}
@@ -119,7 +124,7 @@ export default function NewAnnouncementScreen() {
           placeholderTextColor="#8C899E"
           multiline
           textAlignVertical="top"
-          className="bg-card rounded-2xl px-4 py-4 text-ink min-h-32"
+          className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night min-h-32"
         />
       </View>
 

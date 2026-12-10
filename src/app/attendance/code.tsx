@@ -32,13 +32,13 @@ export default function AttendanceCode() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-card items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card dark:bg-card-night items-center justify-center self-start"
       >
-        <Icon name="chevron-back" size={22} className="text-ink" />
+        <Icon name="chevron-back" size={22} className="text-ink dark:text-ink-night" />
       </Pressable>
 
-      <Text className="text-ink text-3xl font-extrabold">Введите код</Text>
-      <Text className="text-muted">
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Введите код</Text>
+      <Text className="text-muted dark:text-muted-night">
         Преподаватель показывает 4 цифры на экране
       </Text>
 
@@ -51,7 +51,7 @@ export default function AttendanceCode() {
           setError("");
         }}
         autoFocus
-        className="bg-card rounded-2xl py-5 text-center text-4xl font-extrabold tracking-widest text-ink"
+        className="bg-card dark:bg-card-night rounded-2xl py-5 text-center text-4xl font-extrabold tracking-widest text-ink dark:text-ink-night"
       />
 
       {error ? <Text className="text-red-600 text-sm">{error}</Text> : null}
