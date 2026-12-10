@@ -63,15 +63,15 @@ export default function AdminUsers() {
         </View>
       </View>
 
-      <View className="flex-row items-center bg-card rounded-2xl px-4 gap-3">
-        <Icon name="search-outline" size={20} className="text-muted" />
+      <View className="flex-row items-center bg-card dark:bg-card-night rounded-2xl px-4 gap-3">
+        <Icon name="search-outline" size={20} className="text-muted dark:text-muted-night" />
         <TextInput
           value={search}
           onChangeText={setSearch}
           placeholder="Поиск по имени или почте"
           placeholderTextColor="#8C899E"
           autoCapitalize="none"
-          className="flex-1 py-4 text-ink"
+          className="flex-1 py-4 text-ink dark:text-ink-night"
         />
       </View>
 
@@ -104,20 +104,20 @@ export default function AdminUsers() {
                 router.push({ pathname: "/users/[id]", params: { id: user.id } })
               }
               className={`flex-row items-center py-3 gap-3 ${
-                index > 0 ? "border-t border-line" : ""
+                index > 0 ? "border-t border-line dark:border-line-night" : ""
               }`}
             >
               <View className="flex-1 gap-1">
-                <Text className="text-ink font-semibold" numberOfLines={1}>
+                <Text className="text-ink dark:text-ink-night font-semibold" numberOfLines={1}>
                   {user.full_name}
                 </Text>
-                <Text className="text-muted text-xs" numberOfLines={1}>
+                <Text className="text-muted dark:text-muted-night text-xs" numberOfLines={1}>
                   {user.email}
                   {user.groups ? ` · ${user.groups.name}` : ""}
                 </Text>
               </View>
               <Pill label={ROLE_NAMES[user.role]} tone={ROLE_TONES[user.role]} />
-              <Icon name="chevron-forward" size={18} className="text-muted" />
+              <Icon name="chevron-forward" size={18} className="text-muted dark:text-muted-night" />
             </Pressable>
           ))}
         </Card>

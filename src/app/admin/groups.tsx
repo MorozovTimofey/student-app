@@ -32,7 +32,7 @@ export default function AdminGroups() {
 
   return (
     <Screen onRefresh={load}>
-      <Text className="text-ink text-3xl font-extrabold">Группы</Text>
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Группы</Text>
 
       <Button title="Новая группа" onPress={() => router.push("/groups/new")} />
 
@@ -54,13 +54,13 @@ export default function AdminGroups() {
                   })
                 }
                 className={`flex-row items-center py-3 gap-3 ${
-                  index > 0 ? "border-t border-line" : ""
+                  index > 0 ? "border-t border-line dark:border-line-night" : ""
                 }`}
               >
                 <View className="flex-1 gap-1">
-                  <Text className="text-ink font-bold">{group.name}</Text>
+                  <Text className="text-ink dark:text-ink-night font-bold">{group.name}</Text>
                   {group.advisor ? (
-                    <Text className="text-muted text-xs" numberOfLines={1}>
+                    <Text className="text-muted dark:text-muted-night text-xs" numberOfLines={1}>
                       Куратор: {group.advisor.full_name}
                     </Text>
                   ) : (
@@ -71,7 +71,7 @@ export default function AdminGroups() {
                   label={`${count} ${plural(count, ["студент", "студента", "студентов"])}`}
                   tone="primary"
                 />
-                <Icon name="chevron-forward" size={18} className="text-muted" />
+                <Icon name="chevron-forward" size={18} className="text-muted dark:text-muted-night" />
               </Pressable>
             );
           })}

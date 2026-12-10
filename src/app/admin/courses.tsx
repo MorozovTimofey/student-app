@@ -31,7 +31,7 @@ export default function AdminCourses() {
 
   return (
     <Screen onRefresh={load}>
-      <Text className="text-ink text-3xl font-extrabold">Дисциплины</Text>
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Дисциплины</Text>
 
       <Button title="Новая дисциплина" onPress={() => router.push("/courses/new")} />
 
@@ -56,13 +56,13 @@ export default function AdminCourses() {
                   })
                 }
                 className={`flex-row items-center py-3 gap-3 ${
-                  index > 0 ? "border-t border-line" : ""
+                  index > 0 ? "border-t border-line dark:border-line-night" : ""
                 }`}
               >
                 <View className="flex-1 gap-1">
-                  <Text className="text-ink font-bold">{course.title}</Text>
+                  <Text className="text-ink dark:text-ink-night font-bold">{course.title}</Text>
                   {course.teacher ? (
-                    <Text className="text-muted text-xs" numberOfLines={1}>
+                    <Text className="text-muted dark:text-muted-night text-xs" numberOfLines={1}>
                       {course.teacher.full_name}
                     </Text>
                   ) : (
@@ -73,7 +73,7 @@ export default function AdminCourses() {
                   label={groupNames || "Нет групп"}
                   tone={groupNames ? "primary" : "warning"}
                 />
-                <Icon name="chevron-forward" size={18} className="text-muted" />
+                <Icon name="chevron-forward" size={18} className="text-muted dark:text-muted-night" />
               </Pressable>
             );
           })}

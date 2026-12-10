@@ -1,3 +1,4 @@
+import { COURSE_COLORS, CourseMetaFields } from "@/components/CourseMetaFields";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/Button";
 import { PersonPicker } from "@/components/PersonPicker";
@@ -13,6 +14,9 @@ export default function NewCourseScreen() {
   const [teachers, setTeachers] = useState<Person[]>([]);
   const [title, setTitle] = useState("");
   const [teacherId, setTeacherId] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [credits, setCredits] = useState<number | null>(5);
+  const [color, setColor] = useState(COURSE_COLORS[0]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -30,7 +34,11 @@ export default function NewCourseScreen() {
     setError("");
     setBusy(true);
     try {
-      const id = await createCourse(title.trim(), teacherId);
+      const id = await createCourse(title.trim(), teacherId, {
+        code: code.trim() || null,
+        credits,
+        color,
+      });
       // Сразу открываем дисциплину: записать группы и составить расписание
       router.replace({ pathname: "/courses/[id]", params: { id: String(id) } });
     } catch (e) {
@@ -43,16 +51,16 @@ export default function NewCourseScreen() {
   return (
     <Screen>
       <BackButton />
-      <Text className="text-ink text-3xl font-extrabold">Новая дисциплина</Text>
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Новая дисциплина</Text>
 
       <View className="gap-2">
-        <Text className="text-muted font-semibold">Название</Text>
+        <Text className="text-muted dark:text-muted-night font-semibold">Название</Text>
         <TextInput
           value={title}
           onChangeText={setTitle}
           placeholder="Например: Операционные системы"
           placeholderTextColor="#8C899E"
-          className="bg-card rounded-2xl px-4 py-4 text-ink"
+          className="bg-card dark:bg-card-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night"
         />
       </View>
 
@@ -62,6 +70,15 @@ export default function NewCourseScreen() {
         value={teacherId}
         onChange={setTeacherId}
         emptyHint="Преподавателей пока нет — назначьте роль во вкладке «Пользователи»"
+      />
+
+      <CourseMetaFields
+        code={code}
+        onCode={setCode}
+        credits={credits}
+        onCredits={setCredits}
+        color={color}
+        onColor={setColor}
       />
 
       {error ? <Text className="text-red-600">{error}</Text> : null}

@@ -12,6 +12,7 @@ export default function AdminLayout() {
       <Tabs.Screen name="index" options={{ title: "Пользователи", tabBarIcon: tabIcon("people-outline") }} />
       <Tabs.Screen name="groups" options={{ title: "Группы", tabBarIcon: tabIcon("school-outline") }} />
       <Tabs.Screen name="courses" options={{ title: "Дисциплины", tabBarIcon: tabIcon("book-outline") }} />
+      <Tabs.Screen name="schedule" options={{ title: "Расписание", tabBarIcon: tabIcon("calendar-outline") }} />
       <Tabs.Screen name="news" options={{ title: "Новости", tabBarIcon: tabIcon("megaphone-outline") }} />
     </Tabs>
   );
