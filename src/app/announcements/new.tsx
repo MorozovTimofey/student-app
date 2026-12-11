@@ -5,7 +5,7 @@ import { Screen } from "@/components/Screen";
 import { getCourseList } from "@/lib/api/adminCourses";
 import { getGroups } from "@/lib/api/admin";
 import { getMyGroups } from "@/lib/api/advisor";
-import { createAnnouncement } from "@/lib/api/announcements";
+import { createAnnouncement, getAnnouncement, updateAnnouncement } from "@/lib/api/announcements";
 import { getTeacherCourses } from "@/lib/api/courses";
 import { useAuth } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/errors";
@@ -20,7 +20,9 @@ type Target = { scope: Announcement["scope"]; id: number | null; label: string }
 export default function NewAnnouncementScreen() {
   const { profile } = useAuth();
   // Открыли со страницы дисциплины — она выбрана заранее
-  const { courseId } = useLocalSearchParams<{ courseId?: string }>();
+  // Открыли из объявления (карандаш) — режим изменения
+  const { courseId, id } = useLocalSearchParams<{ courseId?: string; id?: string }>();
+  const editId = id ? Number(id) : null;
   const [targets, setTargets] = useState<Target[] | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
   const [title, setTitle] = useState("");
@@ -28,9 +30,20 @@ export default function NewAnnouncementScreen() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Режим изменения: подставляем заголовок и текст, адресат не меняется
+  useEffect(() => {
+    if (editId === null) return;
+    getAnnouncement(editId)
+      .then((a) => {
+        setTitle(a.title);
+        setBody(a.body);
+      })
+      .catch((e) => setError(getErrorMessage(e)));
+  }, [editId]);
+
   // Список адресатов зависит от роли. Сервер всё равно проверит право ещё раз
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || editId !== null) return;
     async function loadTargets(): Promise<Target[]> {
       if (profile!.role === "teacher") {
         const courses = await getTeacherCourses(profile!.id);
@@ -56,9 +69,22 @@ export default function NewAnnouncementScreen() {
         setTarget(preset ?? loaded[0] ?? null);
       })
       .catch((e) => setError(getErrorMessage(e)));
-  }, [profile, courseId]);
+  }, [profile, courseId, editId]);
 
   async function handlePublish() {
+    if (editId !== null) {
+      if (!title.trim()) return setError("Введите заголовок");
+      setBusy(true);
+      try {
+        await updateAnnouncement(editId, title.trim(), body.trim());
+        router.back();
+      } catch (e) {
+        setError(getErrorMessage(e));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (!target) {
       setError("Выберите, кому отправить");
       return;
@@ -82,8 +108,15 @@ export default function NewAnnouncementScreen() {
   return (
     <Screen>
       <BackButton />
-      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Новое объявление</Text>
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">
+        {editId === null ? "Новое объявление" : "Изменить объявление"}
+      </Text>
 
+      {editId !== null ? (
+        <Text className="text-muted dark:text-muted-night -mt-2">
+          Адресат остаётся прежним — меняются заголовок и текст
+        </Text>
+      ) : (
       <View className="gap-2">
         <Text className="text-muted dark:text-muted-night font-semibold">Кому</Text>
         {targets === null ? (
@@ -103,6 +136,7 @@ export default function NewAnnouncementScreen() {
           </View>
         )}
       </View>
+      )}
 
       <View className="gap-2">
         <Text className="text-muted dark:text-muted-night font-semibold">Заголовок</Text>
@@ -130,7 +164,11 @@ export default function NewAnnouncementScreen() {
 
       {error ? <Text className="text-red-600">{error}</Text> : null}
 
-      <Button title="Опубликовать" onPress={handlePublish} loading={busy} />
+      <Button
+        title={editId === null ? "Опубликовать" : "Сохранить"}
+        onPress={handlePublish}
+        loading={busy}
+      />
     </Screen>
   );
 }

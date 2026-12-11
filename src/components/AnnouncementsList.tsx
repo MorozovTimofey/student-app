@@ -34,6 +34,11 @@ export function AnnouncementsList({ withBack }: { withBack: boolean }) {
     }, [load]),
   );
 
+  // Менять и удалять объявление может автор или администратор
+  function canManage(item: Announcement) {
+    return item.author_id === profile?.id || profile?.role === "admin";
+  }
+
   async function handleDelete(id: number) {
     try {
       await deleteAnnouncement(id);
@@ -63,9 +68,14 @@ export function AnnouncementsList({ withBack }: { withBack: boolean }) {
           <AnnouncementCard
             key={item.id}
             item={item}
-            onDelete={
-              item.author_id === profile?.id || profile?.role === "admin"
-                ? () => handleDelete(item.id)
+            onDelete={canManage(item) ? () => handleDelete(item.id) : undefined}
+            onEdit={
+              canManage(item)
+                ? () =>
+                    router.push({
+                      pathname: "/announcements/new",
+                      params: { id: String(item.id) },
+                    })
                 : undefined
             }
           />
