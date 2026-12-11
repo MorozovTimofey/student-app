@@ -6,7 +6,10 @@
 --      группы, чаты, объявления и всех пользователей, кроме пяти тестовых.
 --   2. Создаёт 7 преподавателей и эдвайзеров, 3 группы и 32 студента,
 --      7 дисциплин с расписанием на семестр (31.08–19.12.2026), темы занятий,
---      посещаемость, задания, сдачи и оценки, объявления и переписку.
+--      посещаемость, задания, сдачи и оценки, объявления и переписку,
+--      ведомость (РК1, РК2, экзамен) за прошлый и текущий семестры.
+--
+-- Нужна миграция 037_semesters_grades.sql (семестры и ведомость).
 --
 -- Пароль у всех: Test12345!
 -- Демо-вход в приложении: student1, student2, teacher, advisor, admin @test.kz
@@ -177,6 +180,17 @@ with ins as (
   returning id, code
 )
 insert into demo_courses select code, id from ins;
+
+-- Семестры (если миграция 037 их ещё не создала) и текущий — осенний
+insert into public.semesters (title, starts_on, ends_on) values
+  ('2025–2026 учебный год, 2 семестр (2026, весна)', '2026-01-12', '2026-05-30'),
+  ('2026–2027 учебный год, 1 семестр (2026, осень)', '2026-08-31', '2027-01-10'),
+  ('2026–2027 учебный год, 2 семестр (2027, весна)', '2027-01-18', '2027-05-29')
+on conflict (title) do nothing;
+
+update public.courses
+set semester_id = (select id from public.semesters where starts_on = '2026-08-31')
+where id in (select id from demo_courses);
 
 -- Какие группы на какой дисциплине (триггер запишет всех студентов и добавит их в чат дисциплины)
 insert into public.course_groups (course_id, group_id)
@@ -543,6 +557,81 @@ where cm.user_id = u.id and u.email = 'student1@test.kz'
   and (cv.group_id = (select id from public.groups where name = 'ИС242(3)')
        or cv.id = (select with_teacher from demo_dm));
 
+
+-- ---------------------------------------------------------------------
+-- 12. Ведомость и транскрипт (как в АСУ): РК1, РК2, экзамен
+-- ---------------------------------------------------------------------
+
+-- 12а. Текущий семестр: выставлен только РК1 (РК2 и экзамен — в конце семестра)
+insert into public.course_results (course_id, student_id, rk1)
+select m.course_id, m.student_id,
+       case when s.risk then 45 + pg_temp.rnd('rk1' || m.course_id || m.student_id) % 25
+            when s.email = 'student1@test.kz' then 85 + pg_temp.rnd('rk1' || m.course_id) % 14
+            else 68 + pg_temp.rnd('rk1' || m.course_id || m.student_id) % 31 end
+from public.course_members m
+join demo_courses c on c.id = m.course_id
+join demo_students s on s.id = m.student_id;
+
+-- 12б. Прошлый семестр (весна 2026): дисциплины закрыты, все оценки выставлены
+create temp table demo_past (code text primary key, id bigint);
+with ins as (
+  insert into public.courses (title, code, credits, color, teacher_id, semester_id, description)
+  select v.title, v.code, v.credits, v.color, st.id,
+         (select id from public.semesters where starts_on = '2026-01-12'),
+         'Дисциплина весеннего семестра 2026 года. Завершена.'
+  from (values
+    ('Объектно-ориентированное программирование', 'OOP B01', 5, '#0277BD', 'zhumabaev'),
+    ('Веб-технологии',                            'WT B01',  5, '#1B7F6B', 'nurtaeva'),
+    ('Операционные системы',                      'OS B01',  4, '#3F4E3A', 'kim'),
+    ('Профессиональный английский язык',          'PEN B02', 3, '#E07A1F', 'akhmetova')
+  ) as v(title, code, credits, color, teacher)
+  join demo_staff st on st.key = v.teacher
+  returning id, code
+)
+insert into demo_past select code, id from ins;
+
+insert into public.course_groups (course_id, group_id)
+select p.id, g.id from demo_past p cross join public.groups g;
+
+insert into public.course_results (course_id, student_id, rk1, rk2, exam)
+select m.course_id, m.student_id,
+       base + pg_temp.rnd('p1' || m.course_id || m.student_id) % spread,
+       base + pg_temp.rnd('p2' || m.course_id || m.student_id) % spread,
+       base + pg_temp.rnd('p3' || m.course_id || m.student_id) % spread
+from public.course_members m
+join demo_past p on p.id = m.course_id
+join demo_students s on s.id = m.student_id
+cross join lateral (
+  select case when s.risk then 52 when s.email = 'student1@test.kz' then 86 else 66 end as base,
+         case when s.risk then 22 when s.email = 'student1@test.kz' then 14 else 33 end as spread
+) k;
+
+-- 12в. Следующий семестр (весна 2027): дисциплины уже назначены, оценок нет
+create temp table demo_next (code text primary key, id bigint);
+with ins as (
+  insert into public.courses (title, code, credits, color, teacher_id, semester_id, description)
+  select v.title, v.code, v.credits, v.color, st.id,
+         (select id from public.semesters where starts_on = '2027-01-18'),
+         v.description
+  from (values
+    ('Анализ данных Data Mining', 'ADDM B01', 6, '#6A1B9A', 'zhumabaev',
+     'Методы интеллектуального анализа данных: кластеризация, классификация, ассоциативные правила.'),
+    ('Преддипломная практика',    'PPPP B01', 12, '#D3281C', 'akhmetova',
+     'Практика на предприятии и подготовка материалов дипломного проекта.')
+  ) as v(title, code, credits, color, teacher, description)
+  join demo_staff st on st.key = v.teacher
+  returning id, code
+)
+insert into demo_next select code, id from ins;
+
+insert into public.course_groups (course_id, group_id)
+select n.id, g.id from demo_next n
+join public.groups g on g.name in ('ИС242(3)', 'ИС242(4)');
+
+-- Чаты прошлых и будущих дисциплин не нужны — убираем, чтобы не засорять «Сообщения»
+delete from public.conversations
+where course_id in (select id from demo_past union select id from demo_next);
+
 -- ---------------------------------------------------------------------
 -- Итог
 -- ---------------------------------------------------------------------
@@ -554,4 +643,5 @@ union all select 'Отметок', count(*)::text from public.attendance
 union all select 'Заданий', count(*)::text from public.assignments
 union all select 'Сдач', count(*)::text from public.submissions
 union all select 'Объявлений', count(*)::text from public.announcements
-union all select 'Сообщений', count(*)::text from public.messages;
+union all select 'Сообщений', count(*)::text from public.messages
+union all select 'Оценок в ведомости', count(*)::text from public.course_results;

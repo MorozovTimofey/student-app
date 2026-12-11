@@ -1,5 +1,5 @@
 -- =====================================================================
--- Проверка прав всех четырёх ролей на сервере (дни 20, 36)
+-- Проверка прав всех четырёх ролей на сервере (дни 20, 36, 2.0.2)
 --
 -- Как запустить: SQL Editor → вставить весь файл → Run.
 -- Скрипт по очереди «входит» под каждым тестовым пользователем
@@ -169,6 +169,32 @@ select pg_temp.check_as('admin@test.kz', 'чужие переписки не ч�
 select pg_temp.check_as('teacher@test.kz', 'чат: только свои диалоги',
   'select count(*) from public.conversations',
   'select count(*) from public.conversation_members where user_id = :uid');
+
+-- ---------- Ведомость (РК, экзамен) ----------
+select pg_temp.check_as('student1@test.kz', 'ведомость: только свои оценки',
+  'select count(*) from public.course_results',
+  'select count(*) from public.course_results where student_id = :uid');
+select pg_temp.check_as('student1@test.kz', 'ведомость: студент не выставляет оценки',
+  format('select count(*) from public.save_course_results(%s, ''[]'')',
+    (select coalesce(min(c.id), -1) from public.courses c
+     join public.course_members m on m.course_id = c.id
+     join auth.users u on u.id = m.student_id where u.email = 'student1@test.kz')),
+  'select 0');
+select pg_temp.check_as('teacher@test.kz', 'ведомость: только своих дисциплин',
+  'select count(*) from public.course_results',
+  'select count(*) from public.course_results r join public.courses c on c.id = r.course_id
+    where c.teacher_id = :uid');
+select pg_temp.check_as('teacher@test.kz', 'ведомость чужой дисциплины — запрещена',
+  format('select count(*) from public.get_course_results(%s)',
+    (select coalesce(min(c.id), -1) from public.courses c
+     where c.teacher_id is distinct from (select id from auth.users where email = 'teacher@test.kz'))),
+  'select 0');
+select pg_temp.check_as('advisor@test.kz', 'транскрипт чужого студента — запрещён',
+  format('select count(*) from public.get_transcript(%L)',
+    (select p.id from public.profiles p join public.groups g on g.id = p.group_id
+     where p.role = 'student' and g.advisor_id is distinct from
+       (select id from auth.users where email = 'advisor@test.kz') limit 1)),
+  'select 0');
 
 -- ---------- Отчёт ----------
 select
