@@ -16,6 +16,7 @@ export default function NewCourseScreen() {
   const [teacherId, setTeacherId] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [credits, setCredits] = useState<number | null>(5);
+  const [semesterId, setSemesterId] = useState<number | null>(null);
   const [color, setColor] = useState(COURSE_COLORS[0]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,6 +39,7 @@ export default function NewCourseScreen() {
         code: code.trim() || null,
         credits,
         color,
+        semester_id: semesterId,
       });
       // Сразу открываем дисциплину: записать группы и составить расписание
       router.replace({ pathname: "/courses/[id]", params: { id: String(id) } });
@@ -79,6 +81,8 @@ export default function NewCourseScreen() {
         onCredits={setCredits}
         color={color}
         onColor={setColor}
+        semesterId={semesterId}
+        onSemester={setSemesterId}
       />
 
       {error ? <Text className="text-red-600">{error}</Text> : null}

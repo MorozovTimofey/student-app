@@ -45,6 +45,7 @@ export default function CourseScreen() {
   const [teacherId, setTeacherId] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [credits, setCredits] = useState<number | null>(null);
+  const [semesterId, setSemesterId] = useState<number | null>(null);
   const [color, setColor] = useState("#4B3BF0");
   const [showAllLessons, setShowAllLessons] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -68,6 +69,7 @@ export default function CourseScreen() {
         setCode(loadedCourse.code ?? "");
         setCredits(loadedCourse.credits);
         setColor(loadedCourse.color);
+        setSemesterId(loadedCourse.semester_id);
       })
       .catch((e) => setError(getErrorMessage(e)));
   }, [courseId]);
@@ -95,7 +97,8 @@ export default function CourseScreen() {
     teacherId !== course.teacher_id ||
     code.trim() !== (course.code ?? "") ||
     credits !== course.credits ||
-    color !== course.color;
+    color !== course.color ||
+    semesterId !== course.semester_id;
   const visibleLessons = showAllLessons ? lessons : lessons.slice(0, LESSONS_PREVIEW);
 
   // Общая обёртка: выполнить действие, показать ошибку, перезагрузить экран
@@ -119,6 +122,7 @@ export default function CourseScreen() {
         code: code.trim() || null,
         credits,
         color,
+        semester_id: semesterId,
       }));
     setSaving(false);
   }
@@ -166,6 +170,8 @@ export default function CourseScreen() {
         onCredits={setCredits}
         color={color}
         onColor={setColor}
+        semesterId={semesterId}
+        onSemester={setSemesterId}
       />
 
       <Button title="Сохранить" onPress={handleSave} loading={saving} disabled={!changed} />

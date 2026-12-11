@@ -14,7 +14,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { formatDue, plural } from "@/lib/format";
 import { ATTENDANCE_THRESHOLD, average } from "@/lib/risk";
 import { StudentAssignmentRow, StudentCourseStat, StudentRow } from "@/types";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Linking, Text, View } from "react-native";
 
@@ -109,6 +109,16 @@ export default function StudentCardScreen() {
           tone={debts.length > 0 ? "warning" : "default"}
         />
       </View>
+
+      <Button
+        title="Транскрипт: РК, экзамены, GPA"
+        onPress={() =>
+          router.push({
+            pathname: "/grades",
+            params: { studentId: student.id, name: student.full_name },
+          })
+        }
+      />
 
       {student.email ? (
         <Button

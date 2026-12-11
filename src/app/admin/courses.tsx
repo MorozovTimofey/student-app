@@ -1,3 +1,4 @@
+import { SkeletonList } from "@/components/Skeleton";
 import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
@@ -13,7 +14,7 @@ import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 export default function AdminCourses() {
-  const [courses, setCourses] = useState<CourseRow[]>([]);
+  const [courses, setCourses] = useState<CourseRow[] | null>(null);
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
@@ -33,10 +34,19 @@ export default function AdminCourses() {
     <Screen onRefresh={load}>
       <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Дисциплины</Text>
 
-      <Button title="Новая дисциплина" onPress={() => router.push("/courses/new")} />
+      <View className="flex-row gap-3">
+        <View className="flex-1">
+          <Button title="Новая дисциплина" onPress={() => router.push("/courses/new")} />
+        </View>
+        <View className="flex-1">
+          <Button title="Семестры" variant="secondary" onPress={() => router.push("/semesters")} />
+        </View>
+      </View>
 
       {error ? (
         <ErrorState text={error} onRetry={load} />
+      ) : courses === null ? (
+        <SkeletonList />
       ) : courses.length === 0 ? (
         <EmptyState title="Дисциплин пока нет" text="Создайте первую дисциплину" />
       ) : (

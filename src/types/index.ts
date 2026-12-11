@@ -89,13 +89,6 @@ export type SubmissionRow = {
   feedback: string | null;
 };
 
-export type AttendanceStat = {
-  course_id: number;
-  course_title: string;
-  total: number;
-  attended: number;
-};
-
 export type GradeRow = {
   assignment_id: number;
   score: number | null;
@@ -153,6 +146,7 @@ export type CourseRow = {
   code: string | null;
   credits: number | null;
   color: string;
+  semester_id: number | null;
   teacher_id: string | null;
   teacher: { full_name: string } | null;
   course_groups: { group_id: number; groups: { name: string } | null }[];
@@ -300,4 +294,50 @@ export type MySubmissionBrief = {
   assignment_id: number;
   submitted_at: string;
   final_score: number | null;
+};
+
+// Сколько сдали и проверено по заданию — для преподавателя
+export type AssignmentStats = {
+  assignment_id: number;
+  submitted: number;
+  graded: number;
+  students: number;
+};
+
+// Учебный семестр
+export type Semester = {
+  id: number;
+  title: string;
+  starts_on: string; // "2026-08-31"
+  ends_on: string;
+};
+
+// Строка транскрипта: дисциплина семестра и её оценки
+export type TranscriptRow = {
+  semester_id: number | null;
+  semester_title: string | null;
+  semester_starts: string | null;
+  course_id: number;
+  title: string;
+  code: string | null;
+  credits: number | null;
+  teacher_name: string | null;
+  rk1: number | null;
+  rk2: number | null;
+  exam: number | null;
+  total: number | null; // итог в процентах
+  letter: string | null; // A, B+ …
+  points: number | null; // баллы GPA: 4.00, 3.33 …
+};
+
+// Строка ведомости у преподавателя
+export type CourseResultRow = {
+  student_id: string;
+  full_name: string;
+  group_name: string | null;
+  rk1: number | null;
+  rk2: number | null;
+  exam: number | null;
+  total: number | null;
+  letter: string | null;
 };

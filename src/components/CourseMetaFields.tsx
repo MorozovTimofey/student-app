@@ -1,4 +1,7 @@
 import { Chip } from "@/components/Chip";
+import { getSemesters } from "@/lib/api/adminCourses";
+import { Semester } from "@/types";
+import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 // Цвета карточек дисциплин — как плитки курсов в Canvas
@@ -13,12 +16,55 @@ type Props = {
   onCredits: (v: number | null) => void;
   color: string;
   onColor: (v: string) => void;
+  semesterId: number | null;
+  onSemester: (v: number | null) => void;
 };
 
 // Код, кредиты и цвет — общие поля для создания и изменения дисциплины
-export function CourseMetaFields({ code, onCode, credits, onCredits, color, onColor }: Props) {
+export function CourseMetaFields({
+  code,
+  onCode,
+  credits,
+  onCredits,
+  color,
+  onColor,
+  semesterId,
+  onSemester,
+}: Props) {
+  const [semesters, setSemesters] = useState<Semester[]>([]);
+
+  useEffect(() => {
+    getSemesters()
+      .then((list) => {
+        setSemesters(list);
+        // Семестр не выбран — подставляем текущий (в который попадает сегодняшний день)
+        if (semesterId === null && list.length > 0) {
+          const today = new Date().toISOString().slice(0, 10);
+          const current = list.find((s) => s.starts_on <= today && today <= s.ends_on);
+          onSemester((current ?? list[0]).id);
+        }
+      })
+      .catch(() => setSemesters([]));
+    // только при первом показе формы
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <>
+      <View className="gap-2">
+        <Text className="text-muted dark:text-muted-night font-semibold">Семестр</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {semesters.map((s) => (
+            <Chip
+              key={s.id}
+              label={s.title.replace(" учебный год", "")}
+              selected={s.id === semesterId}
+              onPress={() => onSemester(s.id)}
+            />
+          ))}
+        </View>
+      </View>
+
       <View className="gap-2">
         <Text className="text-muted dark:text-muted-night font-semibold">Код</Text>
         <TextInput
