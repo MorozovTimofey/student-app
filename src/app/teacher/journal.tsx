@@ -1,17 +1,18 @@
+import { SkeletonList } from "@/components/Skeleton";
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
-import { ErrorState } from "@/components/ErrorState"; // НОВОЕ
+import { ErrorState } from "@/components/ErrorState";
 import { Screen } from "@/components/Screen";
 import { getCourseJournal, getTeacherCourses } from "@/lib/api/courses";
 import { useAuth } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/errors";
 import { formatShortDate } from "@/lib/format";
 import { Course, JournalRow } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { File, Paths } from "expo-file-system";
-import { useFocusEffect } from "expo-router"; // НОВОЕ
+import { useFocusEffect } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { useCallback, useEffect, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
@@ -20,11 +21,11 @@ export default function TeacherJournal() {
   const { profile } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseId, setCourseId] = useState<number | null>(null);
-  const [rows, setRows] = useState<JournalRow[]>([]);
+  const [rows, setRows] = useState<JournalRow[] | null>(null);
   const [error, setError] = useState("");
-  const [exportError, setExportError] = useState(""); // НОВОЕ: ошибка выгрузки отдельно
+  const [exportError, setExportError] = useState(""); // ошибка выгрузки отдельно
 
-  // ИЗМЕНЕНО: дисциплины — один раз при открытии; первая выбрана сразу
+  // дисциплины — один раз при открытии; первая выбрана сразу
   const loadCourses = useCallback(() => {
     if (!profile) return;
     setError("");
@@ -40,10 +41,11 @@ export default function TeacherJournal() {
     loadCourses();
   }, [loadCourses]);
 
-  // ИЗМЕНЕНО: журнал — при смене дисциплины и при каждом возврате на вкладку
+  // журнал — при смене дисциплины и при каждом возврате на вкладку
   const loadJournal = useCallback(() => {
     if (!courseId) return;
     setError("");
+    setRows(null);
     getCourseJournal(courseId)
       .then(setRows)
       .catch((e) => setError(getErrorMessage(e)));
@@ -57,13 +59,13 @@ export default function TeacherJournal() {
 
   // Длинный список → таблица
   const lessons = Array.from(
-    new Map(rows.map((r) => [r.lesson_id, r.starts_at])),
+    new Map((rows ?? []).map((r) => [r.lesson_id, r.starts_at])),
   );
   const students = Array.from(
-    new Map(rows.map((r) => [r.student_id, r.full_name])),
+    new Map((rows ?? []).map((r) => [r.student_id, r.full_name])),
   );
   const marked = new Set(
-    rows.filter((r) => r.marked).map((r) => `${r.student_id}:${r.lesson_id}`),
+    (rows ?? []).filter((r) => r.marked).map((r) => `${r.student_id}:${r.lesson_id}`),
   );
 
   function studentPercent(studentId: string) {
@@ -93,7 +95,7 @@ export default function TeacherJournal() {
   }
 
   async function handleExport() {
-    setExportError(""); // НОВОЕ: убираем прошлую ошибку
+    setExportError(""); // убираем прошлую ошибку
     const csv = buildCsv();
     const fileName = `journal-${Date.now()}.csv`;
 
@@ -116,13 +118,13 @@ export default function TeacherJournal() {
       file.write(csv);
       await Sharing.shareAsync(file.uri, { mimeType: "text/csv" });
     } catch (e) {
-      setExportError(getErrorMessage(e)); // ИЗМЕНЕНО: показываем, а не теряем
+      setExportError(getErrorMessage(e)); // показываем, а не теряем
     }
   }
 
   return (
     <Screen>
-      <Text className="text-ink text-3xl font-extrabold">Журнал</Text>
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">Журнал</Text>
 
       <View className="flex-row flex-wrap gap-2">
         {courses.map((course) => (
@@ -135,12 +137,14 @@ export default function TeacherJournal() {
         ))}
       </View>
 
-      {/* ИЗМЕНЕНО: ошибка проверяется первой */}
+      {/* ошибка проверяется первой */}
       {error ? (
         <ErrorState
           text={error}
           onRetry={courses.length === 0 ? loadCourses : loadJournal}
         />
+      ) : rows === null ? (
+        <SkeletonList count={2} />
       ) : rows.length === 0 ? (
         <EmptyState
           title="Проведённых пар пока нет"
@@ -152,19 +156,19 @@ export default function TeacherJournal() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View>
                 {/* Шапка: даты пар */}
-                <View className="flex-row border-b border-line pb-2">
-                  <Text className="w-40 text-muted text-xs font-semibold">
+                <View className="flex-row border-b border-line dark:border-line-night pb-2">
+                  <Text className="w-40 text-muted dark:text-muted-night text-xs font-semibold">
                     Студент
                   </Text>
                   {lessons.map(([lessonId, startsAt]) => (
                     <Text
                       key={lessonId}
-                      className="w-14 text-muted text-xs font-semibold text-center"
+                      className="w-14 text-muted dark:text-muted-night text-xs font-semibold text-center"
                     >
                       {formatShortDate(startsAt)}
                     </Text>
                   ))}
-                  <Text className="w-14 text-muted text-xs font-semibold text-center">
+                  <Text className="w-14 text-muted dark:text-muted-night text-xs font-semibold text-center">
                     %
                   </Text>
                 </View>
@@ -173,10 +177,10 @@ export default function TeacherJournal() {
                 {students.map(([studentId, fullName]) => (
                   <View
                     key={studentId}
-                    className="flex-row items-center py-3 border-b border-line"
+                    className="flex-row items-center py-3 border-b border-line dark:border-line-night"
                   >
                     <Text
-                      className="w-40 text-ink font-semibold"
+                      className="w-40 text-ink dark:text-ink-night font-semibold"
                       numberOfLines={1}
                     >
                       {fullName}
@@ -184,17 +188,17 @@ export default function TeacherJournal() {
                     {lessons.map(([lessonId]) => (
                       <View key={lessonId} className="w-14 items-center">
                         {marked.has(`${studentId}:${lessonId}`) ? (
-                          <Ionicons
+                          <Icon
                             name="checkmark-circle"
                             size={20}
-                            color="#16A34A"
+                            className="text-green-600"
                           />
                         ) : (
-                          <Text className="text-muted">—</Text>
+                          <Text className="text-muted dark:text-muted-night">—</Text>
                         )}
                       </View>
                     ))}
-                    <Text className="w-14 text-ink font-bold text-center">
+                    <Text className="w-14 text-ink dark:text-ink-night font-bold text-center">
                       {studentPercent(studentId)}
                     </Text>
                   </View>
@@ -209,7 +213,7 @@ export default function TeacherJournal() {
             onPress={handleExport}
           />
 
-          {/* НОВОЕ: ошибка выгрузки — под кнопкой, таблица остаётся */}
+          {/* ошибка выгрузки — под кнопкой, таблица остаётся */}
           {exportError ? (
             <Text className="text-red-600">{exportError}</Text>
           ) : null}

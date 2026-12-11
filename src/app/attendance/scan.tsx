@@ -1,8 +1,8 @@
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { markAttendance } from "@/lib/api/attendance";
 import { getErrorMessage } from "@/lib/errors";
-import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
@@ -18,17 +18,17 @@ export default function ScanScreen() {
 
   // Разрешение ещё загружается
   if (!permission) {
-    return <View className="flex-1 bg-ink" />;
+    return <View className="flex-1 bg-ink dark:bg-ink-night" />;
   }
 
   // Разрешения на камеру нет — просим
   if (!permission.granted) {
     return (
       <Screen>
-        <Text className="text-ink text-2xl font-extrabold">
+        <Text className="text-ink dark:text-ink-night text-2xl font-extrabold">
           Нужен доступ к камере
         </Text>
-        <Text className="text-muted">
+        <Text className="text-muted dark:text-muted-night">
           Чтобы отсканировать QR-код на экране преподавателя
         </Text>
         <Button title="Разрешить камеру" onPress={requestPermission} />
@@ -71,7 +71,7 @@ export default function ScanScreen() {
   }
 
   return (
-    <View className="flex-1 bg-ink">
+    <View className="flex-1 bg-ink dark:bg-ink-night">
       <CameraView
         style={{ flex: 1 }}
         facing="back"
@@ -82,20 +82,20 @@ export default function ScanScreen() {
       {/* Кнопка закрыть — поверх камеры */}
       <Pressable
         onPress={() => router.back()}
-        className="absolute top-14 left-5 w-11 h-11 rounded-2xl bg-white items-center justify-center"
+        className="absolute top-14 left-5 w-11 h-11 rounded-2xl bg-card dark:bg-card-night items-center justify-center"
       >
-        <Ionicons name="close" size={22} color="#15132B" />
+        <Icon name="close" size={22} className="text-ink dark:text-ink-night" />
       </Pressable>
 
       {/* Панель снизу — поверх камеры */}
-      <View className="absolute bottom-0 left-0 right-0 bg-bg rounded-t-3xl p-5 pb-10 gap-3">
+      <View className="absolute bottom-0 left-0 right-0 bg-bg dark:bg-bg-night rounded-t-3xl p-5 pb-10 gap-3">
         {error ? (
           <>
             <Text className="text-red-600 font-bold text-center">{error}</Text>
             <Button title="Сканировать снова" onPress={scanAgain} />
           </>
         ) : (
-          <Text className="text-ink font-bold text-center">
+          <Text className="text-ink dark:text-ink-night font-bold text-center">
             {busy
               ? "Проверяем код…"
               : "Наведите камеру на QR-код преподавателя"}

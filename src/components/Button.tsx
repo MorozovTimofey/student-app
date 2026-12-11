@@ -1,3 +1,4 @@
+import { useTheme } from "@/lib/theme";
 import { ActivityIndicator, Pressable, Text } from "react-native";
 
 type Variant = "primary" | "accent" | "secondary" | "danger";
@@ -12,16 +13,16 @@ type ButtonProps = {
 };
 
 const boxStyles: Record<Variant, string> = {
-  primary: "bg-primary",
+  primary: "bg-primary dark:bg-primary-night",
   accent: "bg-accent",
-  secondary: "bg-white border border-line",
+  secondary: "bg-card dark:bg-card-night border border-line dark:border-line-night",
   danger: "bg-red-50",
 };
 
 const textStyles: Record<Variant, string> = {
   primary: "text-white",
-  accent: "text-ink",
-  secondary: "text-ink",
+  accent: "text-on-accent",
+  secondary: "text-ink dark:text-ink-night",
   danger: "text-red-600",
 };
 
@@ -33,6 +34,7 @@ export function Button({
   loading = false,
   className = "",
 }: ButtonProps) {
+  const { colors } = useTheme();
   const inactive = disabled || loading;
 
   return (
@@ -43,7 +45,7 @@ export function Button({
     >
       {loading ? (
         <ActivityIndicator
-          color={variant === "primary" ? "#FFFFFF" : "#15132B"}
+          color={variant === "primary" ? "#FFFFFF" : colors.ink}
         />
       ) : (
         <Text className={`font-bold text-base ${textStyles[variant]}`}>

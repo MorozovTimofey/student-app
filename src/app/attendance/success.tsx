@@ -1,8 +1,8 @@
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { getLesson } from "@/lib/api/lessons";
 import { formatTime } from "@/lib/format";
 import { LessonWithCourse } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
@@ -18,15 +18,15 @@ export default function SuccessScreen() {
   }, [lessonId]);
 
   return (
-    <View className="flex-1 bg-bg items-center justify-center px-5 gap-4">
+    <View className="flex-1 bg-bg dark:bg-bg-night items-center justify-center px-5 gap-4">
       <View className="w-28 h-28 rounded-full bg-accent items-center justify-center">
-        <Ionicons name="checkmark" size={56} color="#15132B" />
+        <Icon name="checkmark" size={56} className="text-on-accent" />
       </View>
-      <Text className="text-ink text-3xl font-extrabold text-center">
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold text-center">
         Отметка принята
       </Text>
       {lesson && (
-        <Text className="text-muted text-center">
+        <Text className="text-muted dark:text-muted-night text-center">
           {lesson.courses?.title} · {formatTime(lesson.starts_at)}
         </Text>
       )}

@@ -8,10 +8,12 @@ export type PickedFile = {
   mimeType: string;
 };
 
-// Открыть окно выбора файла. null — если пользователь передумал
-export async function pickFile(): Promise<PickedFile | null> {
+// Открыть окно выбора файла. null — если пользователь передумал.
+// type — какие файлы показывать, например "image/*" для аватара
+export async function pickFile(type?: string | string[]): Promise<PickedFile | null> {
   const result = await DocumentPicker.getDocumentAsync({
     copyToCacheDirectory: true,
+    type: type ?? "*/*",
   });
   if (result.canceled) return null;
   const asset = result.assets[0];

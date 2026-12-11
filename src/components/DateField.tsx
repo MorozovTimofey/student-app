@@ -1,5 +1,5 @@
+import { Icon } from "@/components/Icon";
 import { DatePicker } from "@/components/DatePicker";
-import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 
 type DateFieldProps = {
@@ -27,29 +27,29 @@ export function DateField({
 }: DateFieldProps) {
   return (
     <View className="gap-2">
-      <Text className="text-muted font-semibold">{label}</Text>
+      <Text className="text-muted dark:text-muted-night font-semibold">{label}</Text>
 
       <Pressable
         onPress={onToggle}
-        className={`flex-row items-center bg-white rounded-2xl px-4 py-4 gap-3 ${
-          open ? "border border-primary" : ""
+        className={`flex-row items-center bg-card dark:bg-card-night rounded-2xl px-4 py-4 gap-3 ${
+          open ? "border border-primary dark:border-primary-night" : ""
         }`}
       >
-        <Ionicons name="calendar-outline" size={20} color="#4B3BF0" />
+        <Icon name="calendar-outline" size={20} className="text-primary dark:text-primary-night" />
         <Text
-          className={`flex-1 ${valueText ? "text-ink font-semibold" : "text-muted"}`}
+          className={`flex-1 ${valueText ? "text-ink dark:text-ink-night font-semibold" : "text-muted dark:text-muted-night"}`}
         >
           {valueText ?? placeholder}
         </Text>
         {onClear && value ? (
           <Pressable onPress={onClear} hitSlop={8}>
-            <Ionicons name="close" size={18} color="#5E5B72" />
+            <Icon name="close" size={18} className="text-muted dark:text-muted-night" />
           </Pressable>
         ) : null}
-        <Ionicons
+        <Icon
           name={open ? "chevron-up" : "chevron-down"}
           size={18}
-          color="#5E5B72"
+          className="text-muted dark:text-muted-night"
         />
       </Pressable>
 

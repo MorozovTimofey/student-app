@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Pill } from "@/components/Pill";
@@ -7,7 +8,6 @@ import { getLesson } from "@/lib/api/lessons";
 import { useAuth } from "@/lib/auth";
 import { formatDayMonth, formatTime } from "@/lib/format";
 import { LessonWithCourse } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -71,41 +71,41 @@ export default function LessonScreen() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-white items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card dark:bg-card-night items-center justify-center self-start"
       >
-        <Ionicons name="chevron-back" size={22} color="#15132B" />
+        <Icon name="chevron-back" size={22} className="text-ink dark:text-ink-night" />
       </Pressable>
       <Pill
         label={isOnline ? "Онлайн" : "Офлайн"}
         tone={isOnline ? "accent" : "primary"}
       />
-      <Text className="text-ink text-3xl font-extrabold">
+      <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">
         {lesson.courses?.title}
       </Text>
       <Card className="py-1">
         <View className="flex-row justify-between py-3">
-          <Text className="text-muted">Дата</Text>
-          <Text className="text-ink font-semibold">
+          <Text className="text-muted dark:text-muted-night">Дата</Text>
+          <Text className="text-ink dark:text-ink-night font-semibold">
             {formatDayMonth(new Date(lesson.starts_at))}
           </Text>
         </View>
 
-        <View className="flex-row justify-between py-3 border-t border-line">
-          <Text className="text-muted">Время</Text>
-          <Text className="text-ink font-semibold">
+        <View className="flex-row justify-between py-3 border-t border-line dark:border-line-night">
+          <Text className="text-muted dark:text-muted-night">Время</Text>
+          <Text className="text-ink dark:text-ink-night font-semibold">
             {formatTime(lesson.starts_at)}–{formatTime(lesson.ends_at)}
           </Text>
         </View>
 
-        <View className="flex-row justify-between py-3 border-t border-line">
-          <Text className="text-muted">Тип</Text>
-          <Text className="text-ink font-semibold">{lesson.lesson_type}</Text>
+        <View className="flex-row justify-between py-3 border-t border-line dark:border-line-night">
+          <Text className="text-muted dark:text-muted-night">Тип</Text>
+          <Text className="text-ink dark:text-ink-night font-semibold">{lesson.lesson_type}</Text>
         </View>
 
         {lesson.room ? (
-          <View className="flex-row justify-between py-3 border-t border-line">
-            <Text className="text-muted">Аудитория</Text>
-            <Text className="text-ink font-semibold">{lesson.room}</Text>
+          <View className="flex-row justify-between py-3 border-t border-line dark:border-line-night">
+            <Text className="text-muted dark:text-muted-night">Аудитория</Text>
+            <Text className="text-ink dark:text-ink-night font-semibold">{lesson.room}</Text>
           </View>
         ) : null}
       </Card>
@@ -126,14 +126,14 @@ export default function LessonScreen() {
           />
         ) : isOnline ? (
           <View className="gap-2">
-            <Text className="text-muted font-semibold">Отметиться на паре</Text>
+            <Text className="text-muted dark:text-muted-night font-semibold">Отметиться на паре</Text>
 
             <View className="flex-row gap-3">
               <Pressable
                 onPress={() => router.push("/attendance/code")}
-                className="flex-1 flex-row bg-primary rounded-2xl py-4 items-center justify-center gap-2"
+                className="flex-1 flex-row bg-primary dark:bg-primary-night rounded-2xl py-4 items-center justify-center gap-2"
               >
-                <Ionicons name="keypad-outline" size={20} color="#FFFFFF" />
+                <Icon name="keypad-outline" size={20} className="text-white" />
                 <Text className="text-white font-bold" numberOfLines={1}>
                   Ввести код
                 </Text>
@@ -141,10 +141,10 @@ export default function LessonScreen() {
 
               <Pressable
                 onPress={() => router.push("/attendance/scan")}
-                className="flex-1 flex-row bg-white rounded-2xl py-4 items-center justify-center gap-2"
+                className="flex-1 flex-row bg-card dark:bg-card-night rounded-2xl py-4 items-center justify-center gap-2"
               >
-                <Ionicons name="qr-code-outline" size={20} color="#4B3BF0" />
-                <Text className="text-ink font-bold" numberOfLines={1}>
+                <Icon name="qr-code-outline" size={20} className="text-primary dark:text-primary-night" />
+                <Text className="text-ink dark:text-ink-night font-bold" numberOfLines={1}>
                   Сканировать
                 </Text>
               </Pressable>
@@ -156,13 +156,13 @@ export default function LessonScreen() {
             onPress={() => router.push("/attendance/scan")}
           />
         )
-      ) : (
+      ) : profile?.role === "teacher" ? (
         <Button
           title="Начать отметку"
           onPress={handleStart}
           loading={starting}
         />
-      )}
+      ) : null}
     </Screen>
   );
 }

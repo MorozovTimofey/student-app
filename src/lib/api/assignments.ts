@@ -55,3 +55,9 @@ export async function setAssignmentAttachment(
     .eq("id", id);
   if (error) throw error;
 }
+
+// Изменить задание (RLS: только преподаватель своей дисциплины)
+export async function updateAssignment(id: number, input: NewAssignment) {
+  const { error } = await supabase.from("assignments").update(input).eq("id", id);
+  if (error) throw error;
+}

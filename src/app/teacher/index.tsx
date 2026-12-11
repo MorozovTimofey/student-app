@@ -1,12 +1,17 @@
+import { AnnouncementsFeed } from "@/components/AnnouncementsFeed";
+import { HomeHeader } from "@/components/HomeHeader";
+import { ScheduleCalendar } from "@/components/ScheduleCalendar";
 import { Screen } from "@/components/Screen";
-import { WeekSchedule } from "@/components/WeekSchedule";
+import { getLessons } from "@/lib/api/lessons";
 import { Text } from "react-native";
 
 export default function TeacherHome() {
   return (
     <Screen>
-      <Text className="text-ink text-2xl font-extrabold">Мои пары</Text>
-      <WeekSchedule />
+      <HomeHeader title="Главная" />
+      <AnnouncementsFeed />
+      <Text className="text-ink dark:text-ink-night text-lg font-extrabold">Мои пары</Text>
+      <ScheduleCalendar load={getLessons} />
     </Screen>
   );
 }

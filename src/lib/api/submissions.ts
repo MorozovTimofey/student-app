@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { GradeRow, Submission, SubmissionRow } from "@/types";
+import { GradeRow, MySubmissionBrief, Submission, SubmissionRow } from "@/types";
 
 // Моя сдача по заданию, или null
 export async function getMySubmission(assignmentId: number) {
@@ -64,4 +64,13 @@ export async function getMyGrades() {
     .order("submitted_at", { ascending: false });
   if (error) throw error;
   return data as unknown as GradeRow[];
+}
+
+// Мои сдачи коротко: что сдано и с какой оценкой — для статусов на карточках заданий
+export async function getMySubmissionsBrief() {
+  const { data, error } = await supabase
+    .from("submissions")
+    .select("assignment_id, submitted_at, final_score");
+  if (error) throw error;
+  return data as MySubmissionBrief[];
 }

@@ -1,3 +1,4 @@
+import { SkeletonList } from "@/components/Skeleton";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { FileRow } from "@/components/FileRow";
@@ -86,16 +87,16 @@ export function StudentSubmission({ assignment }: StudentSubmissionProps) {
   }
 
   // Ещё грузится
-  if (submission === undefined) return null;
+  if (submission === undefined) return <SkeletonList count={1} />;
 
   // Уже сдано — показываем
   if (submission && !editing) {
     const lateDays = getLateDays(submission.submitted_at, assignment.due_at);
     return (
       <Card className="gap-3">
-        <Text className="text-ink text-lg font-bold">Работа сдана</Text>
+        <Text className="text-ink dark:text-ink-night text-lg font-bold">Работа сдана</Text>
         <View className="flex-row justify-between items-center">
-          <Text className="text-muted">
+          <Text className="text-muted dark:text-muted-night">
             Отправлено {formatDue(submission.submitted_at)}
           </Text>
           <Pill
@@ -106,10 +107,10 @@ export function StudentSubmission({ assignment }: StudentSubmissionProps) {
 
         {/* Ответ преподавателя — отдельная плашка */}
         {submission.final_score != null ? (
-          <View className="bg-primary-soft rounded-2xl p-4 gap-2">
+          <View className="bg-primary-soft dark:bg-primary-soft-night rounded-2xl p-4 gap-2">
             <View className="flex-row justify-between items-center">
-              <Text className="text-primary-dark font-semibold">Оценка</Text>
-              <Text className="text-primary-dark text-2xl font-extrabold">
+              <Text className="text-primary-dark dark:text-primary-dark-night font-semibold">Оценка</Text>
+              <Text className="text-primary-dark dark:text-primary-dark-night text-2xl font-extrabold">
                 {submission.final_score} / {assignment.max_score}
               </Text>
             </View>
@@ -121,16 +122,16 @@ export function StudentSubmission({ assignment }: StudentSubmissionProps) {
             ) : null}
 
             {submission.feedback ? (
-              <View className="gap-1 pt-2 border-t border-primary/20">
-                <Text className="text-primary-dark text-xs font-semibold">
+              <View className="gap-1 pt-2 border-t border-primary/20 dark:border-primary-night/20">
+                <Text className="text-primary-dark dark:text-primary-dark-night text-xs font-semibold">
                   Комментарий преподавателя
                 </Text>
-                <Text className="text-ink">{submission.feedback}</Text>
+                <Text className="text-ink dark:text-ink-night">{submission.feedback}</Text>
               </View>
             ) : null}
           </View>
         ) : (
-          <Text className="text-muted">Работа на проверке</Text>
+          <Text className="text-muted dark:text-muted-night">Работа на проверке</Text>
         )}
 
         {!closed && submission.score == null ? (
@@ -146,7 +147,7 @@ export function StudentSubmission({ assignment }: StudentSubmissionProps) {
 
         {/* Работа студента */}
         {submission.comment ? (
-          <Text className="text-ink">{submission.comment}</Text>
+          <Text className="text-ink dark:text-ink-night">{submission.comment}</Text>
         ) : null}
         {submission.file_path ? (
           <FileRow
@@ -162,7 +163,7 @@ export function StudentSubmission({ assignment }: StudentSubmissionProps) {
   if (closed) {
     return (
       <Card>
-        <Text className="text-muted text-center">Приём работ закрыт</Text>
+        <Text className="text-muted dark:text-muted-night text-center">Приём работ закрыт</Text>
       </Card>
     );
   }
@@ -170,7 +171,7 @@ export function StudentSubmission({ assignment }: StudentSubmissionProps) {
   // Форма сдачи
   return (
     <Card className="gap-3">
-      <Text className="text-ink text-lg font-bold">Ваш ответ</Text>
+      <Text className="text-ink dark:text-ink-night text-lg font-bold">Ваш ответ</Text>
 
       {late && assignment.late_penalty > 0 ? (
         <Text className="text-orange-700">
@@ -185,7 +186,7 @@ export function StudentSubmission({ assignment }: StudentSubmissionProps) {
         placeholderTextColor="#8C899E"
         multiline
         textAlignVertical="top"
-        className="bg-bg rounded-2xl px-4 py-4 text-ink min-h-[100px]"
+        className="bg-bg dark:bg-bg-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night min-h-[100px]"
       />
 
       {file ? (

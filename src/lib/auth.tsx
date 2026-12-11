@@ -3,6 +3,7 @@ import { Session } from "@supabase/supabase-js";
 import {
   createContext,
   ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -13,18 +14,26 @@ type AuthState = {
   session: Session | null | undefined;
   profile: Profile | null;
   loading: boolean;
+  refreshProfile: () => Promise<void>; // перечитать профиль после изменений в настройках
 };
 
 const AuthContext = createContext<AuthState>({
   session: undefined,
   profile: null,
   loading: true,
+  refreshProfile: async () => {},
 });
+
+const PROFILE_FIELDS =
+  // groups!profiles_group_id_fkey — между profiles и groups две связи
+  // (группа студента и куратор группы), поэтому называем нужную явно
+  "id, full_name, role, group_id, avatar_path, groups!profiles_group_id_fkey(name)";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   // undefined — ещё не знаем, null — не вошёл, Session — вошёл
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const userId = session?.user.id;
 
   // 1. Следим за входом и выходом
   useEffect(() => {
@@ -34,26 +43,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  // 2. Когда пользователь сменился — загружаем его профиль
+  // 2. Загрузка профиля текущего пользователя
+  const refreshProfile = useCallback(async () => {
+    if (!userId) return;
+    const { data, error } = await supabase
+      .from("profiles")
+      .select(PROFILE_FIELDS)
+      .eq("id", userId)
+      .single();
+    if (error) console.log("Профиль:", error.message);
+    else setProfile(data as unknown as Profile);
+  }, [userId]);
+
+  // 3. Когда пользователь сменился — загружаем его профиль
   useEffect(() => {
     setProfile(null);
-    if (!session) return;
-    supabase
-      .from("profiles")
-      .select("id, full_name, role, group_name")
-      .eq("id", session.user.id)
-      .single()
-      .then(({ data, error }) => {
-        if (error) console.log("Профиль:", error.message);
-        else setProfile(data);
-      });
-  }, [session?.user.id]);
+    refreshProfile();
+  }, [refreshProfile]);
 
-  const loading =
-    session === undefined || (session !== null && profile === null);
+  const loading = session === undefined || (session !== null && profile === null);
 
   return (
-    <AuthContext.Provider value={{ session, profile, loading }}>
+    <AuthContext.Provider value={{ session, profile, loading, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

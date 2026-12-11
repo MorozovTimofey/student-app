@@ -1,3 +1,5 @@
+import { SkeletonList } from "@/components/Skeleton";
+import { Icon } from "@/components/Icon";
 import { Card } from "@/components/Card";
 import { FileRow } from "@/components/FileRow";
 import { Pill } from "@/components/Pill";
@@ -5,7 +7,6 @@ import { openFile } from "@/lib/api/files";
 import { getAssignmentSubmissions } from "@/lib/api/submissions";
 import { getLateDays } from "@/lib/format";
 import { SubmissionRow } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -21,8 +22,7 @@ export function SubmissionsList({
   dueAt,
   maxScore,
 }: SubmissionsListProps) {
-  const [rows, setRows] = useState<SubmissionRow[]>([]);
-  const submittedCount = rows.filter((row) => row.submitted_at).length;
+  const [rows, setRows] = useState<SubmissionRow[] | null>(null);
 
   const load = useCallback(() => {
     getAssignmentSubmissions(assignmentId)
@@ -36,11 +36,15 @@ export function SubmissionsList({
     }, [load]),
   );
 
+  if (rows === null) return <SkeletonList count={2} />;
+
+  const submittedCount = rows.filter((row) => row.submitted_at).length;
+
   return (
     <View className="gap-3">
       <View className="flex-row justify-between items-center">
-        <Text className="text-ink text-xl font-extrabold">Сданные работы</Text>
-        <Text className="text-ink text-xl font-extrabold">
+        <Text className="text-ink dark:text-ink-night text-xl font-extrabold">Сданные работы</Text>
+        <Text className="text-ink dark:text-ink-night text-xl font-extrabold">
           {submittedCount} из {rows.length}
         </Text>
       </View>
@@ -84,23 +88,23 @@ export function SubmissionsList({
                   },
                 });
               }}
-              className={`py-3 gap-2 ${index > 0 ? "border-t border-line" : ""}`}
+              className={`py-3 gap-2 ${index > 0 ? "border-t border-line dark:border-line-night" : ""}`}
             >
               <View className="flex-row justify-between items-center gap-2">
                 <Text
-                  className="text-ink font-semibold flex-1"
+                  className="text-ink dark:text-ink-night font-semibold flex-1"
                   numberOfLines={1}
                 >
                   {row.full_name}
                 </Text>
                 <Pill label={status.label} tone={status.tone} />
                 {row.submitted_at ? (
-                  <Ionicons name="chevron-forward" size={18} color="#5E5B72" />
+                  <Icon name="chevron-forward" size={18} className="text-muted dark:text-muted-night" />
                 ) : null}
               </View>
 
               {row.comment ? (
-                <Text className="text-muted" numberOfLines={3}>
+                <Text className="text-muted dark:text-muted-night" numberOfLines={3}>
                   {row.comment}
                 </Text>
               ) : null}

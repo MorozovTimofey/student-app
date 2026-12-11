@@ -1,56 +1,68 @@
-# Welcome to your Expo app 👋
+# Student App 2.0
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Мобильное приложение для взаимодействия студентов, преподавателей и эдвайзеров.
+Дипломный проект · Морозов Тимофей, ИС242(3) · Университет «Туран», ВШ ИТ.
 
-## Get started
+## Что умеет
 
-1. Install dependencies
+| Роль          | Возможности                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| Студент       | Календарь (день / неделя / месяц), страницы дисциплин как в Canvas, отметка по QR или коду, сдача заданий, оценки и посещаемость, чат, объявления |
+| Преподаватель | Отметка в реальном времени, задания и оценивание, журнал с выгрузкой в CSV, объявления дисциплине, чат |
+| Эдвайзер      | Сводка по группе, группа риска, карточка студента, объявления группе, чат                        |
+| Администратор | Пользователи (в том числе импорт из CSV), группы, дисциплины, расписание по дням недели, календарь любой группы, объявления всем |
 
-   ```bash
-   npm install
+Общее для всех: настройки (имя, аватар, пароль, выход на всех устройствах), светлая и тёмная тема.
+
+## Технологии
+
+- **Приложение:** Expo SDK 58, React Native, TypeScript, Expo Router, NativeWind (Tailwind).
+- **Сервер:** Supabase — PostgreSQL с RLS, SQL-функции, Storage, Realtime, Edge Functions.
+
+## Запуск
+
+1. `npm install`
+2. Файл `.env` с ключами Supabase:
    ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
+   EXPO_PUBLIC_SUPABASE_URL=https://<проект>.supabase.co
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<публичный ключ>
    ```
+3. `npx expo start`
 
-In the output, you'll find options to open the app in a
+## База данных с нуля
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+1. Supabase → SQL Editor → выполнить `supabase/schema.sql`.
+2. Выполнить `supabase/demo/demo_data.sql` — «живой» университет: 3 группы, 32 студента,
+   7 дисциплин с расписанием на семестр, оценки, посещаемость, объявления, переписка.
+   Скрипт сам создаёт пользователей (пароль у всех `Test12345!`) и его можно запускать повторно.
+   Демо-вход: `student1`, `student2`, `teacher`, `advisor`, `admin` `@test.kz`.
+3. Edge Functions → создать `admin-create-user` из `supabase/functions/admin-create-user/index.ts`,
+   Verify JWT — выключить.
+4. Проверка прав: `supabase/tests/rls_roles_check.sql` — все строки ✅.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Изменения для уже работающей базы — по порядку файлы `supabase/migrations/NNN_*.sql`.
 
-## Get a fresh project
+## Сборка APK
 
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+eas build --platform android --profile preview
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Структура
 
-### Other setup steps
+```
+src/app/          экраны (маршрут = путь к файлу)
+  student/ teacher/ advisor/ admin/   вкладки ролей
+  chat/ announcements/ settings.tsx   общие экраны
+src/components/   переиспользуемые компоненты
+src/lib/          авторизация, тема, API-функции, форматирование
+supabase/         схема, миграции, тестовые данные, Edge Function, проверка прав
+docs/             решения, безопасность, протокол тестирования, шпаргалка к защите
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Документы
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- `docs/decisions.md` — почему сделано так, а не иначе
+- `docs/security.md` — модель безопасности
+- `docs/testing.md` — протоколы тестирования 1.0 и 2.0
+- `docs/defense.md` — шпаргалка к защите

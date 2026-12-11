@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { FileRow } from "@/components/FileRow";
@@ -12,7 +13,6 @@ import {
 import { getErrorMessage } from "@/lib/errors";
 import { formatDue, getLateDays } from "@/lib/format";
 import { AssignmentWithCourse, SubmissionRow } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -96,16 +96,16 @@ export default function GradeScreen() {
     <Screen>
       <Pressable
         onPress={() => router.back()}
-        className="w-11 h-11 rounded-2xl bg-white items-center justify-center self-start"
+        className="w-11 h-11 rounded-2xl bg-card dark:bg-card-night items-center justify-center self-start"
       >
-        <Ionicons name="chevron-back" size={22} color="#15132B" />
+        <Icon name="chevron-back" size={22} className="text-ink dark:text-ink-night" />
       </Pressable>
 
       <View className="gap-1">
-        <Text className="text-ink text-3xl font-extrabold">
+        <Text className="text-ink dark:text-ink-night text-3xl font-extrabold">
           {row.full_name}
         </Text>
-        <Text className="text-muted">{assignment.title}</Text>
+        <Text className="text-muted dark:text-muted-night">{assignment.title}</Text>
       </View>
 
       <Card className="gap-3">
@@ -113,10 +113,10 @@ export default function GradeScreen() {
           label={lateDays > 0 ? `Опоздание ${lateDays} дн.` : "Вовремя"}
           tone={lateDays > 0 ? "warning" : "success"}
         />
-        <Text className="text-muted">
+        <Text className="text-muted dark:text-muted-night">
           Отправлено {formatDue(row.submitted_at)}
         </Text>
-        {row.comment ? <Text className="text-ink">{row.comment}</Text> : null}
+        {row.comment ? <Text className="text-ink dark:text-ink-night">{row.comment}</Text> : null}
         {row.file_path ? (
           <FileRow
             name={row.file_name ?? "Файл"}
@@ -126,7 +126,7 @@ export default function GradeScreen() {
       </Card>
 
       <Card className="gap-3">
-        <Text className="text-muted font-semibold">
+        <Text className="text-muted dark:text-muted-night font-semibold">
           Балл из {assignment.max_score}
         </Text>
         <TextInput
@@ -139,7 +139,7 @@ export default function GradeScreen() {
           maxLength={3}
           placeholder="0"
           placeholderTextColor="#8C899E"
-          className="bg-bg rounded-2xl py-4 text-center text-3xl font-extrabold text-ink"
+          className="bg-bg dark:bg-bg-night rounded-2xl py-4 text-center text-3xl font-extrabold text-ink dark:text-ink-night"
         />
 
         {penaltyPoints > 0 ? (
@@ -150,8 +150,8 @@ export default function GradeScreen() {
         ) : null}
 
         <View className="flex-row justify-between items-center">
-          <Text className="text-ink font-semibold">Итог</Text>
-          <Text className="text-ink text-2xl font-extrabold">
+          <Text className="text-ink dark:text-ink-night font-semibold">Итог</Text>
+          <Text className="text-ink dark:text-ink-night text-2xl font-extrabold">
             {score === "" ? "—" : finalPreview} / {assignment.max_score}
           </Text>
         </View>
@@ -163,7 +163,7 @@ export default function GradeScreen() {
           placeholderTextColor="#8C899E"
           multiline
           textAlignVertical="top"
-          className="bg-bg rounded-2xl px-4 py-4 text-ink min-h-[100px]"
+          className="bg-bg dark:bg-bg-night rounded-2xl px-4 py-4 text-ink dark:text-ink-night min-h-[100px]"
         />
       </Card>
 
