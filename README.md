@@ -41,7 +41,6 @@
 4. Проверка прав: `supabase/tests/rls_roles_check.sql` — все строки ✅.
 
 Изменения для уже работающей базы — по порядку файлы `supabase/migrations/NNN_*.sql`.
-`supabase/seed.sql` — минимальные данные версии 1.0 (оставлен для истории).
 
 ## Сборка APK
 
