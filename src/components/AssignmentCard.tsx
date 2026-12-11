@@ -1,16 +1,17 @@
 import { Card } from "@/components/Card";
 import { Pill } from "@/components/Pill";
-import { formatDue, getDueStatus, getStudentAssignmentStatus } from "@/lib/format";
-import { AssignmentWithCourse, MySubmissionBrief } from "@/types";
+import { formatDue, getStudentAssignmentStatus, getTeacherAssignmentStatus } from "@/lib/format";
+import { AssignmentStats, AssignmentWithCourse, MySubmissionBrief } from "@/types";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
 type AssignmentCardProps = {
   assignment: AssignmentWithCourse;
   // Для студента — его сдача: от неё зависит статус («Сдано», оценка, «Не сдано»).
-  // Для преподавателя не передаётся — показываем только срок
+  // Преподавателю — не «Просрочено», а сколько сдали и сколько ждут проверки
   submission?: MySubmissionBrief;
   forStudent?: boolean;
+  stats?: AssignmentStats; // преподавателю: сколько сдали и проверено
   showCourse?: boolean; // на странице дисциплины название курса лишнее
 };
 
@@ -18,11 +19,12 @@ export function AssignmentCard({
   assignment,
   submission,
   forStudent = false,
+  stats,
   showCourse = true,
 }: AssignmentCardProps) {
   const status = forStudent
     ? getStudentAssignmentStatus(assignment, submission)
-    : getDueStatus(assignment.due_at);
+    : getTeacherAssignmentStatus(assignment, stats);
 
   return (
     <Pressable

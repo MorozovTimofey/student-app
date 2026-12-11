@@ -1,3 +1,4 @@
+import { SkeletonList } from "@/components/Skeleton";
 import { HomeHeader } from "@/components/HomeHeader";
 import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
@@ -16,7 +17,7 @@ import { useCallback, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 export default function AdminUsers() {
-  const [users, setUsers] = useState<UserRow[]>([]);
+  const [users, setUsers] = useState<UserRow[] | null>(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<Role | null>(null);
@@ -37,7 +38,7 @@ export default function AdminUsers() {
 
   // Поиск по имени и почте + фильтр по роли — вычисляем, а не храним
   const query = search.trim().toLowerCase();
-  const visible = users.filter((user) => {
+  const visible = (users ?? []).filter((user) => {
     const matchesRole = roleFilter === null || user.role === roleFilter;
     const matchesSearch =
       query === "" ||
@@ -77,7 +78,7 @@ export default function AdminUsers() {
 
       <View className="flex-row flex-wrap gap-2">
         <Chip
-          label={`Все · ${users.length}`}
+          label={`Все · ${users?.length ?? 0}`}
           selected={roleFilter === null}
           onPress={() => setRoleFilter(null)}
         />
@@ -93,6 +94,8 @@ export default function AdminUsers() {
 
       {error ? (
         <ErrorState text={error} onRetry={load} />
+      ) : users === null ? (
+        <SkeletonList count={4} />
       ) : visible.length === 0 ? (
         <EmptyState title="Никого не найдено" text="Измените поиск или фильтр" />
       ) : (

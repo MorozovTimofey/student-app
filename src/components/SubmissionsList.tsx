@@ -1,3 +1,4 @@
+import { SkeletonList } from "@/components/Skeleton";
 import { Icon } from "@/components/Icon";
 import { Card } from "@/components/Card";
 import { FileRow } from "@/components/FileRow";
@@ -21,8 +22,7 @@ export function SubmissionsList({
   dueAt,
   maxScore,
 }: SubmissionsListProps) {
-  const [rows, setRows] = useState<SubmissionRow[]>([]);
-  const submittedCount = rows.filter((row) => row.submitted_at).length;
+  const [rows, setRows] = useState<SubmissionRow[] | null>(null);
 
   const load = useCallback(() => {
     getAssignmentSubmissions(assignmentId)
@@ -35,6 +35,10 @@ export function SubmissionsList({
       load();
     }, [load]),
   );
+
+  if (rows === null) return <SkeletonList count={2} />;
+
+  const submittedCount = rows.filter((row) => row.submitted_at).length;
 
   return (
     <View className="gap-3">

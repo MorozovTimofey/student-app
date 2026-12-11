@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { AttendanceSession, AttendanceStat, RosterRow } from "@/types";
+import { AttendanceSession, RosterRow } from "@/types";
 
 export async function startAttendance(lessonId: number) {
   const { data, error } = await supabase.rpc("start_attendance", {
@@ -72,8 +72,3 @@ export async function unmarkAttendance(lessonId: number, studentId: string) {
   if (error) throw error;
 }
 
-export async function getMyAttendanceStats() {
-  const { data, error } = await supabase.rpc("get_my_attendance_stats");
-  if (error) throw error;
-  return data as AttendanceStat[];
-}

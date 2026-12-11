@@ -20,8 +20,8 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useKeyboardHeight } from "@/lib/useKeyboardHeight";
 
 export default function ConversationScreen() {
   const { id, title, kind } = useLocalSearchParams<{ id: string; title: string; kind: string }>();
@@ -32,7 +32,6 @@ export default function ConversationScreen() {
   const { colors } = useTheme();
   const { refresh: refreshUnread } = useUnread();
   const insets = useSafeAreaInsets();
-  const keyboardHeight = useKeyboardHeight();
 
   const [messages, setMessages] = useState<Message[] | null>(null); // по возрастанию времени
   const [members, setMembers] = useState<ChatMember[]>([]);
@@ -239,7 +238,9 @@ export default function ConversationScreen() {
   const memberCount = members.length;
 
   return (
-    <View className="flex-1 bg-bg dark:bg-bg-night">
+    // KeyboardAvoidingView из react-native-keyboard-controller: поднимает список и поле ввода
+    // ровно на высоту клавиатуры — и на Android с edge-to-edge, и на iOS
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
       {/* Шапка */}
       <View
         className="flex-row items-center gap-3 px-5 pb-3 bg-bg dark:bg-bg-night border-b border-line dark:border-line-night"
@@ -301,8 +302,7 @@ export default function ConversationScreen() {
       {/* Поле ввода */}
       <View
         className="flex-row items-end gap-2 px-4 pt-2 bg-card dark:bg-card-night border-t border-line dark:border-line-night"
-        // клавиатура открыта — поднимаем поле ввода над ней
-        style={{ paddingBottom: (keyboardHeight > 0 ? keyboardHeight : insets.bottom) + 8 }}
+        style={{ paddingBottom: insets.bottom + 8 }}
       >
         <Pressable
           onPress={handleAttach}
@@ -333,6 +333,6 @@ export default function ConversationScreen() {
           )}
         </Pressable>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

@@ -1,3 +1,4 @@
+import { SkeletonList } from "@/components/Skeleton";
 import { Icon } from "@/components/Icon";
 import { Card } from "@/components/Card";
 import { Pill } from "@/components/Pill";
@@ -24,7 +25,7 @@ type AttendanceRosterProps = {
 };
 
 export function AttendanceRoster({ lessonId }: AttendanceRosterProps) {
-  const [rows, setRows] = useState<RosterRow[]>([]);
+  const [rows, setRows] = useState<RosterRow[] | null>(null);
 
   // Загрузить список заново
   const load = useCallback(() => {
@@ -74,6 +75,8 @@ export function AttendanceRoster({ lessonId }: AttendanceRosterProps) {
       getErrorMessage(e);
     }
   }
+
+  if (rows === null) return <SkeletonList count={2} />;
 
   const markedCount = rows.filter((row) => row.marked_at).length;
 

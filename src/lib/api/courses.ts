@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import {
+  AssignmentStats,
   AssignmentWithCourse,
   Course,
   CourseCardRow,
@@ -85,4 +86,13 @@ export async function getUpcomingCourseLessons(courseId: number, limit = 10) {
     .limit(limit);
   if (error) throw error;
   return data as unknown as LessonWithCourse[];
+}
+
+// Сколько сдали и проверено по каждому заданию дисциплины (преподавателю)
+export async function getCourseAssignmentStats(courseId: number) {
+  const { data, error } = await supabase.rpc("get_course_assignment_stats", {
+    p_course_id: courseId,
+  });
+  if (error) throw error;
+  return data as AssignmentStats[];
 }

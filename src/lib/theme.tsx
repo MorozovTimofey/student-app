@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useColorScheme } from "nativewind";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
-import { Platform, View } from "react-native";
+import { Platform, useColorScheme as useSystemScheme, View } from "react-native";
 
 export type ThemePreference = "system" | "light" | "dark";
 export type Scheme = "light" | "dark";
@@ -52,31 +52,36 @@ const ThemeContext = createContext<ThemeState>({
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  // NativeWind сам следит за темой телефона и включает классы dark:
-  const { colorScheme, setColorScheme } = useColorScheme();
+  // Тема устройства (react-native следит за ней сам) и выбор пользователя
+  const system = useSystemScheme();
+  const { setColorScheme } = useColorScheme();
   const [preference, setPreferenceState] = useState<ThemePreference>("system");
-  const scheme: Scheme = colorScheme === "dark" ? "dark" : "light";
 
-  // Выбор пользователя хранится на телефоне
+  // «Как в системе» превращаем в конкретную тему сами и передаём в NativeWind
+  // только "light" или "dark". Раньше передавали "system", и в браузере NativeWind
+  // снимал класс dark с <html>: фон оставался белым, а панель вкладок — тёмной
+  const scheme: Scheme =
+    preference === "system" ? (system === "dark" ? "dark" : "light") : preference;
+
+  // Выбор пользователя хранится на устройстве
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((saved) => {
       if (saved === "light" || saved === "dark" || saved === "system") {
         setPreferenceState(saved);
-        setColorScheme(saved);
       }
     });
-  }, [setColorScheme]);
+  }, []);
 
-  // В браузере классы dark: срабатывают от класса "dark" на <html>
+  // Включаем тему в NativeWind (классы dark:), а в браузере — ещё и класс на <html>
   useEffect(() => {
+    setColorScheme(scheme);
     if (Platform.OS === "web" && typeof document !== "undefined") {
       document.documentElement.classList.toggle("dark", scheme === "dark");
     }
-  }, [scheme]);
+  }, [scheme, setColorScheme]);
 
   function setPreference(value: ThemePreference) {
     setPreferenceState(value);
-    setColorScheme(value);
     AsyncStorage.setItem(STORAGE_KEY, value);
   }
 

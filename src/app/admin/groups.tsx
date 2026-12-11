@@ -1,3 +1,4 @@
+import { SkeletonList } from "@/components/Skeleton";
 import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
@@ -14,7 +15,7 @@ import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 export default function AdminGroups() {
-  const [groups, setGroups] = useState<GroupRow[]>([]);
+  const [groups, setGroups] = useState<GroupRow[] | null>(null);
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
@@ -38,6 +39,8 @@ export default function AdminGroups() {
 
       {error ? (
         <ErrorState text={error} onRetry={load} />
+      ) : groups === null ? (
+        <SkeletonList />
       ) : groups.length === 0 ? (
         <EmptyState title="Групп пока нет" text="Создайте первую группу" />
       ) : (

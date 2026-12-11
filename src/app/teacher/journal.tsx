@@ -1,9 +1,10 @@
+import { SkeletonList } from "@/components/Skeleton";
 import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
-import { ErrorState } from "@/components/ErrorState"; // НОВОЕ
+import { ErrorState } from "@/components/ErrorState";
 import { Screen } from "@/components/Screen";
 import { getCourseJournal, getTeacherCourses } from "@/lib/api/courses";
 import { useAuth } from "@/lib/auth";
@@ -11,7 +12,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { formatShortDate } from "@/lib/format";
 import { Course, JournalRow } from "@/types";
 import { File, Paths } from "expo-file-system";
-import { useFocusEffect } from "expo-router"; // НОВОЕ
+import { useFocusEffect } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { useCallback, useEffect, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
@@ -20,11 +21,11 @@ export default function TeacherJournal() {
   const { profile } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseId, setCourseId] = useState<number | null>(null);
-  const [rows, setRows] = useState<JournalRow[]>([]);
+  const [rows, setRows] = useState<JournalRow[] | null>(null);
   const [error, setError] = useState("");
-  const [exportError, setExportError] = useState(""); // НОВОЕ: ошибка выгрузки отдельно
+  const [exportError, setExportError] = useState(""); // ошибка выгрузки отдельно
 
-  // ИЗМЕНЕНО: дисциплины — один раз при открытии; первая выбрана сразу
+  // дисциплины — один раз при открытии; первая выбрана сразу
   const loadCourses = useCallback(() => {
     if (!profile) return;
     setError("");
@@ -40,10 +41,11 @@ export default function TeacherJournal() {
     loadCourses();
   }, [loadCourses]);
 
-  // ИЗМЕНЕНО: журнал — при смене дисциплины и при каждом возврате на вкладку
+  // журнал — при смене дисциплины и при каждом возврате на вкладку
   const loadJournal = useCallback(() => {
     if (!courseId) return;
     setError("");
+    setRows(null);
     getCourseJournal(courseId)
       .then(setRows)
       .catch((e) => setError(getErrorMessage(e)));
@@ -57,13 +59,13 @@ export default function TeacherJournal() {
 
   // Длинный список → таблица
   const lessons = Array.from(
-    new Map(rows.map((r) => [r.lesson_id, r.starts_at])),
+    new Map((rows ?? []).map((r) => [r.lesson_id, r.starts_at])),
   );
   const students = Array.from(
-    new Map(rows.map((r) => [r.student_id, r.full_name])),
+    new Map((rows ?? []).map((r) => [r.student_id, r.full_name])),
   );
   const marked = new Set(
-    rows.filter((r) => r.marked).map((r) => `${r.student_id}:${r.lesson_id}`),
+    (rows ?? []).filter((r) => r.marked).map((r) => `${r.student_id}:${r.lesson_id}`),
   );
 
   function studentPercent(studentId: string) {
@@ -93,7 +95,7 @@ export default function TeacherJournal() {
   }
 
   async function handleExport() {
-    setExportError(""); // НОВОЕ: убираем прошлую ошибку
+    setExportError(""); // убираем прошлую ошибку
     const csv = buildCsv();
     const fileName = `journal-${Date.now()}.csv`;
 
@@ -116,7 +118,7 @@ export default function TeacherJournal() {
       file.write(csv);
       await Sharing.shareAsync(file.uri, { mimeType: "text/csv" });
     } catch (e) {
-      setExportError(getErrorMessage(e)); // ИЗМЕНЕНО: показываем, а не теряем
+      setExportError(getErrorMessage(e)); // показываем, а не теряем
     }
   }
 
@@ -135,12 +137,14 @@ export default function TeacherJournal() {
         ))}
       </View>
 
-      {/* ИЗМЕНЕНО: ошибка проверяется первой */}
+      {/* ошибка проверяется первой */}
       {error ? (
         <ErrorState
           text={error}
           onRetry={courses.length === 0 ? loadCourses : loadJournal}
         />
+      ) : rows === null ? (
+        <SkeletonList count={2} />
       ) : rows.length === 0 ? (
         <EmptyState
           title="Проведённых пар пока нет"
@@ -209,7 +213,7 @@ export default function TeacherJournal() {
             onPress={handleExport}
           />
 
-          {/* НОВОЕ: ошибка выгрузки — под кнопкой, таблица остаётся */}
+          {/* ошибка выгрузки — под кнопкой, таблица остаётся */}
           {exportError ? (
             <Text className="text-red-600">{exportError}</Text>
           ) : null}

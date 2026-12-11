@@ -137,3 +137,25 @@ export function getStudentAssignmentStatus(
   if (now > due) return { label: "Можно сдать с опозданием", tone: "warning" };
   return getDueStatus(assignment.due_at);
 }
+
+// Статус задания для преподавателя: ему не нужно «Просрочено» — он ничего не сдаёт.
+// Важно другое: сколько сдали и сколько ждут проверки
+export function getTeacherAssignmentStatus(
+  assignment: { due_at: string; available_from: string },
+  stats?: { submitted: number; graded: number; students: number },
+): { label: string; tone: StatusTone } {
+  const now = Date.now();
+  if (new Date(assignment.available_from).getTime() > now) {
+    return { label: `Откроется ${formatShortDate(assignment.available_from)}`, tone: "neutral" };
+  }
+  if (stats && stats.submitted > stats.graded) {
+    return { label: `${stats.submitted - stats.graded} на проверке`, tone: "warning" };
+  }
+  if (new Date(assignment.due_at).getTime() < now) {
+    return stats
+      ? { label: `Сдали ${stats.submitted} из ${stats.students}`, tone: "success" }
+      : { label: "Срок прошёл", tone: "neutral" };
+  }
+  const due = getDueStatus(assignment.due_at);
+  return stats ? { label: `Сдали ${stats.submitted}/${stats.students} · ${due.label}`, tone: due.tone } : due;
+}

@@ -6,7 +6,7 @@ import { Chip } from "@/components/Chip";
 import { Screen } from "@/components/Screen";
 import { pickFile } from "@/lib/api/files";
 import { changePassword, updateMyProfile, uploadAvatar } from "@/lib/api/profile";
-import { signOut, signOutEverywhere, useAuth } from "@/lib/auth";
+import { signOut, useAuth } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/errors";
 import { ROLE_NAMES } from "@/lib/roles";
 import { ThemePreference, useTheme } from "@/lib/theme";
@@ -221,15 +221,6 @@ export default function SettingsScreen() {
 
       {/* Выход */}
       <Button title="Выйти" variant="danger" onPress={signOut} className="mt-4" />
-      <Button
-        title="Выйти на всех устройствах"
-        variant="secondary"
-        onPress={() => run("all", signOutEverywhere, "")}
-        loading={busy === "all"}
-      />
-      <Text className="text-muted dark:text-muted-night text-xs text-center">
-        Другие устройства выйдут в течение минуты или сразу, когда их откроют
-      </Text>
     </Screen>
   );
 }

@@ -10,7 +10,7 @@ import { getAssignment } from "@/lib/api/assignments";
 import { openFile } from "@/lib/api/files";
 import { getMySubmission } from "@/lib/api/submissions";
 import { useAuth } from "@/lib/auth";
-import { formatDue, getDueStatus, getStudentAssignmentStatus } from "@/lib/format";
+import { formatDue, getStudentAssignmentStatus, getTeacherAssignmentStatus } from "@/lib/format";
 import { AssignmentWithCourse, MySubmissionBrief } from "@/types";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
@@ -51,7 +51,7 @@ export default function AssignmentScreen() {
   const status =
     profile?.role === "student"
       ? getStudentAssignmentStatus(assignment, mySubmission)
-      : getDueStatus(assignment.due_at);
+      : getTeacherAssignmentStatus(assignment);
   const notOpenYet = new Date(assignment.available_from).getTime() > Date.now();
   return (
     <Screen>

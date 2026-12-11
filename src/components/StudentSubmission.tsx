@@ -1,3 +1,4 @@
+import { SkeletonList } from "@/components/Skeleton";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { FileRow } from "@/components/FileRow";
@@ -86,7 +87,7 @@ export function StudentSubmission({ assignment }: StudentSubmissionProps) {
   }
 
   // Ещё грузится
-  if (submission === undefined) return null;
+  if (submission === undefined) return <SkeletonList count={1} />;
 
   // Уже сдано — показываем
   if (submission && !editing) {

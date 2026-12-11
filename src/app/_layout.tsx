@@ -3,6 +3,7 @@ import { ThemeProvider, useTheme } from "@/lib/theme";
 import { UnreadProvider } from "@/lib/unread";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import "../../global.css";
 
 // Какие экраны открыты какой роли.
@@ -33,7 +34,6 @@ function RootNavigator() {
           <Stack.Screen name="attendance/scan" />
           <Stack.Screen name="attendance/success" />
           <Stack.Screen name="attendance/code" />
-          <Stack.Screen name="grades" />
         </Stack.Protected>
 
         {/* Преподаватель */}
@@ -60,11 +60,17 @@ function RootNavigator() {
           <Stack.Screen name="courses/new" />
           <Stack.Screen name="courses/[id]" />
           <Stack.Screen name="lessons/new" />
+          <Stack.Screen name="semesters" />
         </Stack.Protected>
 
         {/* Карточка студента: эдвайзер (своей группы) и администратор */}
         <Stack.Protected guard={role === "advisor" || role === "admin"}>
           <Stack.Screen name="students/[id]" />
+        </Stack.Protected>
+
+        {/* Транскрипт: свой — студент; студента группы — эдвайзер и администратор */}
+        <Stack.Protected guard={role === "student" || role === "advisor" || role === "admin"}>
+          <Stack.Screen name="grades" />
         </Stack.Protected>
 
         {/* Пара и задание: студент и преподаватель (что именно видно — решает RLS) */}
@@ -96,12 +102,15 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <UnreadProvider>
-          <RootNavigator />
-        </UnreadProvider>
-      </AuthProvider>
-    </ThemeProvider>
+    // KeyboardProvider — общий наблюдатель за клавиатурой (нужен экрану чата)
+    <KeyboardProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <UnreadProvider>
+            <RootNavigator />
+          </UnreadProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </KeyboardProvider>
   );
 }

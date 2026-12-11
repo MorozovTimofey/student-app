@@ -1,3 +1,4 @@
+import { SkeletonList } from "@/components/Skeleton";
 import { Icon } from "@/components/Icon";
 import { AnnouncementsFeed } from "@/components/AnnouncementsFeed";
 import { HomeHeader } from "@/components/HomeHeader";
@@ -13,7 +14,7 @@ import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 export default function StudentHome() {
-  const [lessons, setLessons] = useState<LessonWithCourse[]>([]);
+  const [lessons, setLessons] = useState<LessonWithCourse[] | null>(null);
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
@@ -40,7 +41,7 @@ export default function StudentHome() {
         <Icon name="stats-chart" size={22} className="text-white" />
         <View className="flex-1">
           <Text className="text-white font-bold">Моя успеваемость</Text>
-          <Text className="text-white/80 text-xs">Оценки и посещаемость по всем дисциплинам</Text>
+          <Text className="text-white/80 text-xs">РК, экзамены и GPA по всем семестрам</Text>
         </View>
         <Icon name="chevron-forward" size={18} className="text-white" />
       </Pressable>
@@ -50,6 +51,8 @@ export default function StudentHome() {
 
       {error ? (
         <ErrorState text={error} onRetry={load} />
+      ) : lessons === null ? (
+        <SkeletonList count={2} />
       ) : lessons.length === 0 ? (
         <EmptyState
           title="Пар пока нет"

@@ -4,6 +4,7 @@ import { Screen } from "@/components/Screen";
 import { SkeletonList } from "@/components/Skeleton";
 import { CourseAssignments } from "@/components/course/CourseAssignments";
 import { CourseAttendance } from "@/components/course/CourseAttendance";
+import { CourseGradebook } from "@/components/course/CourseGradebook";
 import { CourseGrades } from "@/components/course/CourseGrades";
 import { CourseHome } from "@/components/course/CourseHome";
 import { CourseNews } from "@/components/course/CourseNews";
@@ -16,13 +17,15 @@ import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-type Section = "home" | "assignments" | "grades" | "attendance" | "schedule" | "news";
+type Section = "home" | "assignments" | "grades" | "gradebook" | "attendance" | "schedule" | "news";
 
-// Разделы как в меню курса Canvas. Оценки и посещаемость — личные, только студенту
-const SECTIONS: { key: Section; label: string; studentOnly?: boolean }[] = [
+// Разделы как в меню курса Canvas. Оценки и посещаемость — личные, только студенту;
+// ведомость (РК1, РК2, экзамен) — только преподавателю
+const SECTIONS: { key: Section; label: string; studentOnly?: boolean; teacherOnly?: boolean }[] = [
   { key: "home", label: "Главная" },
   { key: "assignments", label: "Задания" },
   { key: "grades", label: "Оценки", studentOnly: true },
+  { key: "gradebook", label: "Ведомость", teacherOnly: true },
   { key: "attendance", label: "Посещаемость", studentOnly: true },
   { key: "schedule", label: "Расписание" },
   { key: "news", label: "Объявления" },
@@ -49,7 +52,9 @@ export default function CourseScreen() {
     load();
   }, [load]);
 
-  const sections = SECTIONS.filter((s) => !(s.studentOnly && forTeacher));
+  const sections = SECTIONS.filter(
+    (s) => !(s.studentOnly && forTeacher) && !(s.teacherOnly && !forTeacher),
+  );
 
   return (
     <Screen>
@@ -85,6 +90,8 @@ export default function CourseScreen() {
             <CourseAssignments courseId={courseId} forTeacher={forTeacher} />
           ) : section === "grades" ? (
             <CourseGrades courseId={courseId} />
+          ) : section === "gradebook" ? (
+            <CourseGradebook courseId={courseId} />
           ) : section === "attendance" ? (
             <CourseAttendance courseId={courseId} />
           ) : section === "schedule" ? (
